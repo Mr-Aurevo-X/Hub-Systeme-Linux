@@ -206,6 +206,14 @@ button.suggested-action {{
 .navigation-sidebar row.active {{
   background-color: {accent_dim};
 }}
+/* GTK 4.24 GPU renderers (Vulkan/GL) leave stale glyph trails (dotted vertical
+   lines) in the grouped sidebar after a Gtk.Revealer folds/unfolds: fully
+   transparent rows/headers are skipped by the partial redraw. A near-invisible
+   background forces them to be repainted. Keep this rule. */
+.nav-sidebar-root .nav-group-header:not(:hover):not(:active),
+.nav-sidebar-root .nav-subitem row:not(:hover):not(:active):not(:selected):not(.active) {{
+  background-color: rgba(0, 0, 0, 0.01);
+}}
 scrollbar {{
   background-color: color-mix(in srgb, {bg} 75%, {surface2});
 }}
