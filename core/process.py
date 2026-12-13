@@ -187,8 +187,14 @@ def kill_process(pid: int, sig: int | str = signal.SIGTERM) -> None:
     ``sig`` may be an int signal number, a name like ``\"TERM\"`` / ``\"KILL\"``,
     or ``signal.SIGTERM`` / ``signal.SIGKILL``.
     """
-    if not isinstance(pid, int) or pid <= 0:
+    import os
+
+    if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 1:
+        # PID 1 (init/systemd) is never a valid target; 0 / negatives would
+        # signal whole process groups.
         raise ProcessError("PID invalide", pid=pid)
+    if pid == os.getpid():
+        raise ProcessError("Refus : Hub Système ne peut pas se terminer lui-même", pid=pid)
 
     if isinstance(sig, str):
         key = sig.upper().removeprefix("SIG")
@@ -197,6 +203,8 @@ def kill_process(pid: int, sig: int | str = signal.SIGTERM) -> None:
         signum = SIGNAL_MAP[key]
     else:
         signum = int(sig)
+        if signum not in {int(s) for s in SIGNAL_MAP.values()}:
+            raise ProcessError(f"Signal inconnu: {sig}", pid=pid)
 
     if host.is_flatpak():
         try:
@@ -237,7 +245,7 @@ def renice_process(pid: int, nice: int) -> None:
     import shutil
     import subprocess
 
-    if not isinstance(pid, int) or pid <= 0:
+    if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 1:
         raise ProcessError("PID invalide", pid=pid)
     value = max(-20, min(19, int(nice)))
     if host.is_flatpak():
