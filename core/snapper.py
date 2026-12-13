@@ -219,4 +219,9 @@ def rollback_snapshot(config: str, number: str | int) -> dict[str, Any]:
                 "backend": "snapper",
             }
         last = (completed.stderr or completed.stdout or "").strip()
+        if completed.returncode in (126, 127):
+            # pkexec: authentication cancelled / not authorized. Never fall
+            # through to a different (undochange) operation the user did not
+            # authorize.
+            raise SnapperError(last or "Autorisation administrateur refusée")
     raise SnapperError(last or "snapper rollback a échoué")
