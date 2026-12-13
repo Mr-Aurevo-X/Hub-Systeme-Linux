@@ -39,10 +39,10 @@ The Flatpak bundle attached to each [release](https://github.com/Mr-Aurevo-X/Hub
 ```bash
 rm -f org.mraurevox.HubSysteme.flatpak
 wget --no-continue -O org.mraurevox.HubSysteme.flatpak \
-  https://github.com/Mr-Aurevo-X/Hub-Systeme-Linux/releases/download/v1.1.5/org.mraurevox.HubSysteme.flatpak
+  https://github.com/Mr-Aurevo-X/Hub-Systeme-Linux/releases/download/v1.1.6/org.mraurevox.HubSysteme.flatpak
 flatpak install --user -y --reinstall ./org.mraurevox.HubSysteme.flatpak
 wget --no-continue -O INSTALLER-RACCOURCI-FLATPAK.sh \
-  https://github.com/Mr-Aurevo-X/Hub-Systeme-Linux/releases/download/v1.1.5/INSTALLER-RACCOURCI-FLATPAK.sh
+  https://github.com/Mr-Aurevo-X/Hub-Systeme-Linux/releases/download/v1.1.6/INSTALLER-RACCOURCI-FLATPAK.sh
 bash ./INSTALLER-RACCOURCI-FLATPAK.sh
 flatpak run org.mraurevox.HubSysteme
 ```

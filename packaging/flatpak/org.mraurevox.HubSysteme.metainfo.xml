@@ -45,6 +45,19 @@
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.1.6" date="2026-12-13">
+      <description>
+        <p>Audit release: GNOME 51 runtime and fewer sandbox permissions (no full session/system bus access).</p>
+        <ul>
+          <li>The GitHub update check is now off by default (opt-in in Preferences).</li>
+          <li>Process actions refuse PID 1 and the app itself; root is requested only when needed.</li>
+          <li>No Arch partial upgrade when checking for updates; snapper rollback stops if authentication is cancelled.</li>
+          <li>Safer handling of unit/session ids and update URLs.</li>
+          <li>CPU temperature read from the CPU sensor; NVMe, motherboard and GPU temperatures shown.</li>
+          <li>Sidebar no longer leaves dotted trails when groups are folded on GTK 4.24.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.1.5" date="2026-09-20">
       <description>
         <p>Soutien : Discord + crypto (onglet Soutien). PayPal/Revolut retirés.</p>

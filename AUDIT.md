@@ -127,3 +127,10 @@ Manifeste corrigé (runtime **GNOME 51**, sans `system-bus` / `session-bus`) : `
 Lancé depuis le dossier de build (`flatpak-builder --run`, sans installer, pour ne pas écraser le 1.1.5 installé) dans un kwin_wayland headless : `is_flatpak=True`, les **13 pages** s'ouvrent sans exception. Elles affichent bien les données de **l'hôte** via `flatpak-spawn --host` : processus hôte, services systemd, journald, paquets pacman + flatpak, clichés snapper. Retirer l'accès complet au bus ne casse donc rien.
 
 ⚠️ `packaging/COMPAT.md` dit encore « runtime GNOME 49 ». C'est exact pour le bundle 1.1.5 publié ; à passer à 51 lors de la prochaine release (bump VERSION + metainfo).
+
+## Publication 1.1.6 (2026-12-13, feu vert utilisateur)
+
+- Historique scanné avant publication : `gitleaks detect --log-opts=--all` → aucune fuite ; aucun `.env` / clé ; seules adresses e-mail = auteurs de commits (noreply + adresse d'auteur), plus une URL de test `user:pass@github.com`.
+- Contrôle de MAJ : `update_channel()` renvoie toujours `flatpak`, donc l'appel vise uniquement `Mr-Aurevo-X/Hub-Systeme-Linux/releases/latest` (puis `?per_page=5` en cas de 502/504). Les constantes `NATIVE_*` (`linux-releases`, `Gest_Linux_Pro`) sont du code mort hérité, jamais appelé ; laissé tel quel (tests existants).
+- VERSION 1.1.6, metainfo `<release>`, `CHANGELOG.md` (créé), liens README → v1.1.6, `COMPAT.md` → runtime 51.
+- Réglage existant `auto_update_on_startup: true` de l'utilisateur : **non forcé** à false (pas de réponse à cette question).
