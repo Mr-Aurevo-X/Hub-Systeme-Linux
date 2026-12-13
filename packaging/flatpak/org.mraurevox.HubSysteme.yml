@@ -14,10 +14,6 @@ finish-args:
   - --filesystem=xdg-data/hub-systeme:create
   - --talk-name=org.freedesktop.Flatpak
   - --talk-name=org.freedesktop.Notifications
-  - --system-talk-name=org.freedesktop.PolicyKit1
-  - --system-talk-name=org.freedesktop.systemd1
-  - --socket=system-bus
-  - --socket=session-bus
 modules:
   - name: python3-psutil
     buildsystem: simple

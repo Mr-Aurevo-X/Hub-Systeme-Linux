@@ -62,7 +62,7 @@ detect_pkg_family() {
 flatpak_hint() {
   echo
   echo "Si GTK4 / Libadwaita ne sont pas disponibles sur cette distro, utilisez le Flatpak :"
-  echo "  https://github.com/Mr-Aurevo-X/Hub-Systeme/releases"
+  echo "  https://github.com/Mr-Aurevo-X/Hub-Systeme-Linux/releases"
   echo "  (runtime Flathub org.gnome.Platform 49 — compatible toutes distros)"
 }
 
@@ -105,7 +105,7 @@ install_deps_dnf() {
 
 install_deps_pacman() {
   echo "==> Dependances systeme (pacman)…"
-  run_as_root pacman -Sy --needed --noconfirm \
+  run_as_root pacman -S --needed --noconfirm \
     python \
     python-gobject \
     gtk4 \
@@ -215,7 +215,7 @@ install_app_files() {
     for item in main.py VERSION LICENSE COPYRIGHT LEGAL.md README.md requirements.txt \
                 LANCER.sh INSTALLER-RACCOURCI.sh Hub-Systeme.desktop \
                 install.sh uninstall.sh Makefile MANIFEST \
-                core ui packaging; do
+                core ui ui_kit packaging; do
       if [[ -e "${SCRIPT_DIR}/${item}" ]]; then
         cp -a "${SCRIPT_DIR}/${item}" "${INSTALL_DIR}/"
       fi
@@ -309,7 +309,7 @@ main() {
   echo "  ou      : ${LAUNCHER}"
   echo "  ou      : bash ${INSTALL_DIR}/LANCER.sh"
   echo "Desinstaller : bash ${INSTALL_DIR}/uninstall.sh"
-  echo "Flatpak (toutes distros) : https://github.com/Mr-Aurevo-X/Hub-Systeme/releases"
+  echo "Flatpak (toutes distros) : https://github.com/Mr-Aurevo-X/Hub-Systeme-Linux/releases"
 }
 
 main "$@"

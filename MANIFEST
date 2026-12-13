@@ -16,5 +16,6 @@ Makefile
 MANIFEST
 core/
 ui/
+ui_kit/
 packaging/
 docs/
