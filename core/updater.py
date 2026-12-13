@@ -54,6 +54,8 @@ TAG_PREFIX = "v"
 _TAG_RE = re.compile(r"(?:Gest_Linux_Pro-v|v)(\d+\.\d+\.\d+)")
 _SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 _NOTES_MAX = 480
+_SAFE_URL_RE = re.compile(r"[A-Za-z0-9/._~:?=&%+-]+")
+_SAFE_ASSET_RE = re.compile(r"[A-Za-z0-9._+-]+")
 
 # Back-compat aliases (Flatpak channel defaults)
 RELEASES_API = FLATPAK_RELEASES_API
@@ -102,6 +104,10 @@ def _require_allowed_url(url: str, *, kind: Literal["api", "download", "any"] = 
     text = (url or "").strip()
     if not text:
         raise UpdateError("URL vide")
+    # Release URLs end up in copy-paste shell commands: no spaces, quotes,
+    # `$`, `;`, backticks or path traversal.
+    if not _SAFE_URL_RE.fullmatch(text) or ".." in text:
+        raise UpdateError("URL refusée (caractères non autorisés)")
     parsed = urllib.parse.urlparse(text)
     if parsed.scheme != "https":
         raise UpdateError("URL non HTTPS refusée")
@@ -239,6 +245,10 @@ def flatpak_install_block(info: dict[str, Any]) -> str:
     url = str(info.get("download_url") or public_download_url(version, "flatpak"))
     asset = str(info.get("asset_name") or FLATPAK_ASSET)
     shortcut_url = str(info.get("shortcut_url") or SHORTCUT_DIRECT.format(version=version))
+    if not _SAFE_ASSET_RE.fullmatch(asset):
+        asset = FLATPAK_ASSET
+    url = _shell_quote(_require_allowed_url(url, kind="download"))
+    shortcut_url = _shell_quote(_require_allowed_url(shortcut_url, kind="download"))
     return (
         f"rm -f {asset}\n"
         f"wget --no-continue -O {asset} \\\n  {url}\n"

@@ -8,7 +8,7 @@ import shutil
 import subprocess
 from typing import Any
 
-UNIT_NAME_RE = re.compile(r"^[A-Za-z0-9@_.\\-]+$")
+UNIT_NAME_RE = re.compile(r"^[A-Za-z0-9@_.\\][A-Za-z0-9@_.\\-]*$")
 ALLOWED_ACTIONS = frozenset({"start", "stop", "restart", "enable", "disable", "status"})
 
 
