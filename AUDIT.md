@@ -38,6 +38,11 @@ Défauts visuels relevés (⚠️, mineurs) :
 - Clichés : le cliché `0 current` propose « Restaurer », ce qui n'a pas de sens.
 - Broadway (`gtk4-broadwayd`) plante sur la page Processus (assertion GTK `reused_node->consumed`) : bug GTK, pas de l'app.
 
+Températures 🔧 (vérifié dans le Flatpak installé, comparé à `sensors` / `nvidia-smi`). Machine sans aucun `thermal_zone*`, capteurs dans hwmon : k10temp, nvme, nct6687, r8169, batterie de manette.
+- **Avant** : la jauge « Temp. », la ligne « Température » du CPU, le score de santé et l'alerte de température prenaient le *premier* capteur trouvé, ici le **SSD NVMe** (43,9 °C affichés pour un CPU à 59 °C). Les hwmon étaient triés alphabétiquement (`hwmon10` avant `hwmon2`).
+- **Après** : `core/sensors.py` reconnaît les puces : CPU (k10temp/zenpower/coretemp…, Tctl/Tdie/Package), NVMe (Composite, une ligne par disque), carte mère (nct/it87/… avec préférence SYSTIN/System/PCH/Diode, ce qui exclut les thermistances flottantes de nct6687 à 94 °C) et GPU (`nvidia-smi`, sinon amdgpu/i915 en hwmon). Lecture seule, aucun appel réseau. La liste « Capteurs » du tableau de bord commence par ce résumé. Tri hwmon numérique ; champ `chip` dans les deux lecteurs (natif psutil/sysfs et sonde hôte Flatpak).
+- Tests : `tests/test_sensors.py` (faux sysfs reproduisant cette machine, Intel coretemp, portable ACPI seul, amdgpu, nvidia-smi présent/absent).
+
 ## 3. Tests ajoutés — `tests/test_audit_critical.py` (51 tests)
 
 Kill de processus (processus enfant réel, PID 0/1/-1/self, signaux), escalade Flatpak `kill`, désinstallation pacman/flatpak (argv exact, injection d'options/shell refusée), vérification des MAJ pacman, journald (bornage, nettoyage, détection droits, voie pkexec), parsing `du` (mock + réel), rollback snapper, URLs de l'updater, validateurs d'identifiants, packaging (`install.sh`, `MANIFEST`, manifeste Flatpak).

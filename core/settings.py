@@ -203,9 +203,10 @@ def evaluate_alerts(metrics: dict[str, Any], settings: dict[str, Any]) -> list[s
         messages.append(i18n.t("alert_cpu", value=f"{cpu:.0f}"))
     if ram >= float(th.get("ram_percent", 90)):
         messages.append(i18n.t("alert_ram", value=f"{ram:.0f}"))
-    temps = (metrics.get("cpu") or {}).get("temperatures_c") or []
-    if temps:
-        temp_c = float(temps[0].get("current") or 0)
+    from core import sensors
+
+    temp_c = sensors.cpu_temp_from_metrics(metrics)
+    if temp_c is not None:
         if temp_c >= float(th.get("temp_celsius", 85)):
             messages.append(i18n.t("alert_temp", value=f"{temp_c:.0f}"))
     for part in (metrics.get("disks") or {}).get("partitions") or []:

@@ -100,13 +100,19 @@ def _safe_float(value: Any, default: float = 0.0) -> float:
         return default
 
 
-def _read_sys_temp_celsius() -> list[dict[str, Any]]:
+def _sysfs_index(path: Path) -> tuple[int, str]:
+    """hwmon2 before hwmon10 (plain sorted() puts hwmon10 first)."""
+    digits = "".join(ch for ch in path.name if ch.isdigit())
+    return (int(digits) if digits else -1, path.name)
+
+
+def _read_sys_temp_celsius(sys_class: Path = Path("/sys/class")) -> list[dict[str, Any]]:
     """Fallback temperature readers from /sys when psutil has no sensors."""
     results: list[dict[str, Any]] = []
 
-    thermal = Path("/sys/class/thermal")
+    thermal = sys_class / "thermal"
     if thermal.is_dir():
-        for zone in sorted(thermal.glob("thermal_zone*")):
+        for zone in sorted(thermal.glob("thermal_zone*"), key=_sysfs_index):
             temp_path = zone / "temp"
             type_path = zone / "type"
             try:
@@ -114,13 +120,13 @@ def _read_sys_temp_celsius() -> list[dict[str, Any]]:
                 # Values are usually millidegrees Celsius.
                 celsius = raw / 1000.0 if raw > 200 else float(raw)
                 label = type_path.read_text(encoding="utf-8").strip() if type_path.exists() else zone.name
-                results.append({"label": label, "current": round(celsius, 1)})
+                results.append({"chip": label, "label": label, "current": round(celsius, 1)})
             except (OSError, ValueError):
                 continue
 
-    hwmon = Path("/sys/class/hwmon")
+    hwmon = sys_class / "hwmon"
     if hwmon.is_dir():
-        for mon in sorted(hwmon.glob("hwmon*")):
+        for mon in sorted(hwmon.glob("hwmon*"), key=_sysfs_index):
             name = "hwmon"
             name_path = mon / "name"
             try:
@@ -128,7 +134,7 @@ def _read_sys_temp_celsius() -> list[dict[str, Any]]:
                     name = name_path.read_text(encoding="utf-8").strip()
             except OSError:
                 pass
-            for input_path in sorted(mon.glob("temp*_input")):
+            for input_path in sorted(mon.glob("temp*_input"), key=_sysfs_index):
                 try:
                     raw = int(input_path.read_text(encoding="utf-8").strip())
                     celsius = raw / 1000.0 if raw > 200 else float(raw)
@@ -136,7 +142,7 @@ def _read_sys_temp_celsius() -> list[dict[str, Any]]:
                     label = name
                     if label_path.exists():
                         label = f"{name}/{label_path.read_text(encoding='utf-8').strip()}"
-                    results.append({"label": label, "current": round(celsius, 1)})
+                    results.append({"chip": name, "label": label, "current": round(celsius, 1)})
                 except (OSError, ValueError):
                     continue
 
@@ -152,8 +158,8 @@ def _cpu_temperatures() -> list[dict[str, Any]]:
                 current = getattr(entry, "current", None)
                 if current is None:
                     continue
-                label = entry.label or chip
-                temps.append({"label": label, "current": round(float(current), 1)})
+                label = f"{chip}/{entry.label}" if entry.label else chip
+                temps.append({"chip": chip, "label": label, "current": round(float(current), 1)})
     except (AttributeError, OSError):
         pass
 

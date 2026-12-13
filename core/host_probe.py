@@ -143,27 +143,33 @@ def _ram() -> dict[str, Any]:
     }
 
 
-def _temps() -> list[dict[str, Any]]:
+def _sysfs_index(path: Path) -> tuple[int, str]:
+    """hwmon2 before hwmon10 (plain sorted() puts hwmon10 first)."""
+    digits = "".join(ch for ch in path.name if ch.isdigit())
+    return (int(digits) if digits else -1, path.name)
+
+
+def _temps(sys_class: Path = Path("/sys/class")) -> list[dict[str, Any]]:
     results: list[dict[str, Any]] = []
-    thermal = Path("/sys/class/thermal")
+    thermal = sys_class / "thermal"
     if thermal.is_dir():
-        for zone in sorted(thermal.glob("thermal_zone*")):
+        for zone in sorted(thermal.glob("thermal_zone*"), key=_sysfs_index):
             try:
                 raw = int((zone / "temp").read_text(encoding="utf-8").strip())
                 celsius = raw / 1000.0 if raw > 200 else float(raw)
                 label_path = zone / "type"
                 label = label_path.read_text(encoding="utf-8").strip() if label_path.exists() else zone.name
-                results.append({"label": label, "current": round(celsius, 1)})
+                results.append({"chip": label, "label": label, "current": round(celsius, 1)})
             except (OSError, ValueError):
                 continue
-    hwmon = Path("/sys/class/hwmon")
+    hwmon = sys_class / "hwmon"
     if hwmon.is_dir():
-        for mon in sorted(hwmon.glob("hwmon*")):
+        for mon in sorted(hwmon.glob("hwmon*"), key=_sysfs_index):
             try:
                 name = (mon / "name").read_text(encoding="utf-8").strip() if (mon / "name").exists() else "hwmon"
             except OSError:
                 name = "hwmon"
-            for input_path in sorted(mon.glob("temp*_input")):
+            for input_path in sorted(mon.glob("temp*_input"), key=_sysfs_index):
                 try:
                     raw = int(input_path.read_text(encoding="utf-8").strip())
                     celsius = raw / 1000.0 if raw > 200 else float(raw)
@@ -171,7 +177,7 @@ def _temps() -> list[dict[str, Any]]:
                     label = name
                     if label_path.exists():
                         label = f"{name}/{label_path.read_text(encoding='utf-8').strip()}"
-                    results.append({"label": label, "current": round(celsius, 1)})
+                    results.append({"chip": name, "label": label, "current": round(celsius, 1)})
                 except (OSError, ValueError):
                     continue
     return results

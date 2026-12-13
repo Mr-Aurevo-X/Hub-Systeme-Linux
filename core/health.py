@@ -34,13 +34,9 @@ def _root_disk_percent(metrics: dict[str, Any]) -> float | None:
 
 
 def _cpu_temp_c(metrics: dict[str, Any]) -> float | None:
-    temps = ((metrics.get("cpu") or {}).get("temperatures_c")) or []
-    if not temps:
-        return None
-    try:
-        return float(temps[0].get("current"))
-    except (TypeError, ValueError, IndexError):
-        return None
+    from core import sensors
+
+    return sensors.cpu_temp_from_metrics(metrics)
 
 
 def _item(
