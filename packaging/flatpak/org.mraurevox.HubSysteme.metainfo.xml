@@ -6,9 +6,13 @@
   <summary>Gestion système Linux (GTK4 / Libadwaita)</summary>
   <description>
     <p>
-      Utilitaire de gestion système : monitoring, santé, fiche machine, parc d’atelier,
-      processus, services systemd, nettoyeur, paquets (journal live dans l’app),
-      journaux, connexions locales et clichés Snapper/Timeshift.
+      Utilitaire de gestion système : monitoring, santé, fiche machine,
+      processus, services systemd, démarrage, timers, nettoyeur, espace disque,
+      paquets (journal live dans l’app), journaux et clichés Snapper/Timeshift.
+    </p>
+    <p>
+      Local-first, sans télémétrie. La vérification des nouvelles versions sur GitHub
+      est désactivée par défaut (option à cocher dans les Préférences).
     </p>
     <p>
       Le paquet Flatpak exécute l’interface dans le runtime GNOME et relaie

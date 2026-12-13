@@ -442,7 +442,7 @@ class MainWindow(Adw.ApplicationWindow):
         update_row = make_switch_row()
         update_row.set_title(i18n.t("auto_update"))
         update_row.set_subtitle(i18n.t("auto_update_subtitle"))
-        update_row.set_active(bool(self._settings.get("auto_update_on_startup", True)))
+        update_row.set_active(bool(self._settings.get("auto_update_on_startup", False)))
 
         def on_auto_update_toggle(_row: Gtk.Widget, *_args: object) -> None:
             self._set_auto_update_enabled(update_row.get_active())
@@ -2727,7 +2727,7 @@ class MainWindow(Adw.ApplicationWindow):
         return True
 
     def _maybe_check_updates(self) -> bool:
-        if not bool(self._settings.get("auto_update_on_startup", True)):
+        if not bool(self._settings.get("auto_update_on_startup", False)):
             return False
 
         def work() -> dict[str, Any] | None:

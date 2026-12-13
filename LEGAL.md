@@ -19,7 +19,7 @@ Le code source est un logiciel libre sous licence [GPL-3.0-or-later](LICENSE).
 Mr-Aurevo-X **ne collecte aucune donnée personnelle**. Pas de compte, pas de télémétrie, pas de publicité, pas de revente.
 
 - Stockage local : `~/.config/Mr-Aurevo-X/hubs/systeme/`
-- **Vérif. versions au démarrage** (Préférences, activée par défaut, désactivable) : GET `api.github.com/repos/Mr-Aurevo-X/Hub-Systeme-Linux/releases` (lecture seule). GitHub peut voir IP / User-Agent selon **sa** politique. Ce n’est pas un profilage par Mr-Aurevo-X.
+- **Vérif. versions au démarrage** (Préférences, **désactivée par défaut**, opt-in) : GET `api.github.com/repos/Mr-Aurevo-X/Hub-Systeme-Linux/releases` (lecture seule). GitHub peut voir IP / User-Agent selon **sa** politique. Ce n’est pas un profilage par Mr-Aurevo-X.
 - Pages métier (processus, services, disque, paquets, journaux, etc.) : locales. Pas de sous-traitant hors GitHub pour la vérif. versions.
 - Dons Discord / crypto (in-app) : sites de ces opérateurs, sur clic.
 
@@ -48,7 +48,7 @@ Source code is free software under [GPL-3.0-or-later](LICENSE).
 Mr-Aurevo-X **collects no personal data**. No account, no telemetry, no ads, no resale.
 
 - Local storage: `~/.config/Mr-Aurevo-X/hubs/systeme/`
-- **Startup version check** (Preferences, on by default, can be disabled): GET `api.github.com/repos/Mr-Aurevo-X/Hub-Systeme-Linux/releases` (read-only). GitHub may see IP / User-Agent under **its** policy. This is not profiling by Mr-Aurevo-X.
+- **Startup version check** (Preferences, **off by default**, opt-in): GET `api.github.com/repos/Mr-Aurevo-X/Hub-Systeme-Linux/releases` (read-only). GitHub may see IP / User-Agent under **its** policy. This is not profiling by Mr-Aurevo-X.
 - Feature pages stay local. No publisher processors besides GitHub for the version check.
 - Donate links (Discord / crypto (in-app)): those operators’ sites, on click.
 

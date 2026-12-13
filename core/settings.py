@@ -14,7 +14,8 @@ DEFAULTS: dict[str, Any] = {
     "language": "fr",
     "language_chosen": False,
     "alerts_enabled": True,
-    "auto_update_on_startup": True,
+    # Opt-in: no network call at startup unless the user ticks it in Preferences.
+    "auto_update_on_startup": False,
     "thresholds": {
         "cpu_percent": 90.0,
         "ram_percent": 90.0,
@@ -163,6 +164,9 @@ def load_settings() -> dict[str, Any]:
         except (OSError, json.JSONDecodeError, TypeError):
             pass
     data["language"] = coerce_language(data.get("language"))
+    data["auto_update_on_startup"] = bool(
+        (raw or {}).get("auto_update_on_startup", DEFAULTS["auto_update_on_startup"]) is True
+    )
     if raw is None:
         data["language_chosen"] = False
     else:
