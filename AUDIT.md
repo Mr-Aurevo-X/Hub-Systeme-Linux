@@ -46,7 +46,7 @@ Kill de processus (processus enfant réel, PID 0/1/-1/self, signaux), escalade F
 ## 4. Manifeste Flatpak
 
 - app-id `org.mraurevox.HubSysteme` : cohérent (manifeste, .desktop, metainfo, icônes, updater).
-- Runtime : `org.gnome.Platform//49` est **EOL sur Flathub depuis le 18 oct. 2026**. 🔧 Passé à **GNOME 51** (dernier), rebuild vérifié (voir §8).
+- Runtime : `org.gnome.Platform//49` est **EOL sur Flathub depuis le 18 oct. 2026**. 🔧 Passé à **GNOME 51** (dernier) ; rebuild et lancement vérifiés (§8).
 - `finish-args` :
 
 | Permission | Utilisée par | Décision |
@@ -105,6 +105,9 @@ Reste ⚠️ :
 
 - Le disque USB `BackPasUp` (/dev/sde, ntfs3) a renvoyé des erreurs d'I/O puis s'est déconnecté pendant l'audit. Le travail a été refait dans `~/Documents/portage/Hub-Systeme-Linux`. Vérifier le checkout d'origine sur ce disque avant de s'en resservir.
 
-## 8. Rebuild Flatpak après corrections
+## 8. Rebuild Flatpak après corrections ✅
 
-Voir le commit « build(flatpak): GNOME 51 runtime » et la PR pour le résultat (build + lancement du bundle).
+Manifeste corrigé (runtime **GNOME 51**, sans `system-bus` / `session-bus`) : `packaging/build-flatpak.sh` → OK, `desktop-file-validate` + `appstreamcli` OK.
+Lancé depuis le dossier de build (`flatpak-builder --run`, sans installer, pour ne pas écraser le 1.1.5 installé) dans un kwin_wayland headless : `is_flatpak=True`, les **13 pages** s'ouvrent sans exception. Elles affichent bien les données de **l'hôte** via `flatpak-spawn --host` : processus hôte, services systemd, journald, paquets pacman + flatpak, clichés snapper. Retirer l'accès complet au bus ne casse donc rien.
+
+⚠️ README et `packaging/COMPAT.md` disent encore « runtime GNOME 49 ». C'est exact pour le bundle 1.1.5 publié ; à passer à 51 lors de la prochaine release (bump VERSION + metainfo).
