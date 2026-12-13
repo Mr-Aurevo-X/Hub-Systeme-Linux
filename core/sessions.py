@@ -11,7 +11,7 @@ from typing import Any
 
 from core import executil
 
-SESSION_ID_RE = re.compile(r"^[A-Za-z0-9-]+$")
+SESSION_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]*$")
 
 
 class SessionError(Exception):

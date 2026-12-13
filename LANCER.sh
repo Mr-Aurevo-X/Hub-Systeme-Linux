@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Lance Hub Système.
 # - code sur le partage (souvent noexec) → toujours via bash + python3 système
 # - GTK4 / Libadwaita / PyGObject viennent des paquets apt (pas d'un venv)
@@ -43,7 +44,7 @@ need_pkg() {
   echo "Installe les paquets système adaptés à ta distribution :"
   echo "  Debian/Ubuntu/Mint : sudo apt update && sudo apt install -y python3 python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1 python3-psutil policykit-1 adwaita-icon-theme"
   echo "  Fedora        : sudo dnf install -y python3 python3-gobject gtk4 libadwaita python3-psutil polkit"
-  echo "  Arch/CachyOS  : sudo pacman -Sy --needed python python-gobject gtk4 libadwaita python-psutil polkit"
+  echo "  Arch/CachyOS  : sudo pacman -S --needed python python-gobject gtk4 libadwaita python-psutil polkit"
   echo "  openSUSE      : sudo zypper install python3 python3-gobject typelib-1_0-Gtk-4_0 typelib-1_0-Adw-1 python3-psutil polkit"
   echo "  Alpine        : sudo apk add python3 py3-gobject3 gtk4.0 libadwaita py3-psutil polkit"
   pause

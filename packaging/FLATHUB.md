@@ -1,6 +1,6 @@
 # Flathub (futur)
 
-Le canal utilisateur actuel est [Gest_Linux_Pro/releases](https://github.com/Mr-Aurevo-X/Hub-Systeme/releases) (tag `vX.Y.Z` + `.flatpak` + `LEGAL.md` + tar.gz source optionnel sur la même release).
+Le canal utilisateur actuel est [Hub-Systeme-Linux/releases](https://github.com/Mr-Aurevo-X/Hub-Systeme-Linux/releases) (tag `vX.Y.Z` + `.flatpak` + `LEGAL.md` + tar.gz source optionnel sur la même release).
 
 ## Source correspondante
 

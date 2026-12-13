@@ -212,9 +212,17 @@ def process_tree(pid: int) -> dict[str, Any]:
     return data
 
 
+def _needs_root(completed: subprocess.CompletedProcess[Any]) -> bool:
+    """True only for EPERM: never escalate when the process is simply gone."""
+    text = f"{completed.stderr or ''}\n{completed.stdout or ''}".lower()
+    return "not permitted" in text or "permission denied" in text
+
+
 def kill_process(pid: int, signum: int) -> None:
+    if int(pid) <= 1:
+        raise RuntimeError("PID invalide")
     completed = run(
-        ["kill", f"-{int(signum)}", str(int(pid))],
+        ["env", "LC_ALL=C", "kill", f"-{int(signum)}", str(int(pid))],
         check=False,
         capture_output=True,
         text=True,
@@ -222,6 +230,8 @@ def kill_process(pid: int, signum: int) -> None:
     )
     if completed.returncode == 0:
         return
+    if not _needs_root(completed):
+        raise RuntimeError((completed.stderr or completed.stdout or "kill a échoué").strip())
     if which("pkexec") is None:
         err = (completed.stderr or completed.stdout or "kill a échoué").strip()
         raise RuntimeError(err)
@@ -238,8 +248,10 @@ def kill_process(pid: int, signum: int) -> None:
 
 
 def renice_process(pid: int, nice: int) -> None:
+    if int(pid) <= 1:
+        raise RuntimeError("PID invalide")
     completed = run(
-        ["renice", "-n", str(int(nice)), "-p", str(int(pid))],
+        ["env", "LC_ALL=C", "renice", "-n", str(int(nice)), "-p", str(int(pid))],
         check=False,
         capture_output=True,
         text=True,
@@ -247,6 +259,8 @@ def renice_process(pid: int, nice: int) -> None:
     )
     if completed.returncode == 0:
         return
+    if not _needs_root(completed):
+        raise RuntimeError((completed.stderr or completed.stdout or "renice a échoué").strip())
     if which("pkexec") is None:
         err = (completed.stderr or completed.stdout or "renice a échoué").strip()
         raise RuntimeError(err)

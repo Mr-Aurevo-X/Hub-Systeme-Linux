@@ -387,12 +387,11 @@ def check_updates() -> dict[str, Any]:
         except (OSError, subprocess.TimeoutExpired):
             pass
     if avail.get("pacman"):
+        # Never sync the live DB alone (Arch "partial upgrade"):
+        # checkupdates (pacman-contrib) syncs a temporary copy, no root needed.
+        cmd = ["checkupdates"] if shutil.which("checkupdates") else ["pacman", "-Qu"]
         try:
-            _run(["pkexec", "pacman", "-Sy", "--noconfirm"], timeout=300.0)
-        except (OSError, subprocess.TimeoutExpired):
-            pass
-        try:
-            completed = _run(["pacman", "-Qu"], timeout=60.0)
+            completed = _run(cmd, timeout=180.0)
             for line in completed.stdout.splitlines():
                 parts = line.split()
                 if parts:
@@ -526,14 +525,16 @@ echo "Sortie live (pkexec peut demander le mot de passe)."
 echo
 
 if command -v pacman >/dev/null 2>&1; then
-  echo "==> pacman : synchronisation (pkexec pacman -Sy)"
-  if command -v pkexec >/dev/null 2>&1; then
-    pkexec pacman -Sy --noconfirm || echo "(pacman -Sy a échoué)"
+  # Jamais de synchro seule de la base (mise à jour partielle Arch) : checkupdates
+  # synchronise une copie temporaire de la base, sans root.
+  if command -v checkupdates >/dev/null 2>&1; then
+    echo "==> pacman : paquets à mettre à jour (checkupdates)"
+    checkupdates || echo "(aucun, ou erreur)"
   else
-    echo "pkexec introuvable — skip -Sy"
+    echo "==> pacman : paquets à mettre à jour (pacman -Qu, base locale)"
+    echo "    (installez pacman-contrib pour une vérification à jour via checkupdates)"
+    pacman -Qu || echo "(aucun, ou erreur)"
   fi
-  echo "==> pacman : paquets à mettre à jour (pacman -Qu)"
-  pacman -Qu || echo "(aucun, ou erreur)"
   echo
 fi
 

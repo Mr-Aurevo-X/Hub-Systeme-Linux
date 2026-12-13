@@ -1,6 +1,6 @@
 app-id: org.mraurevox.HubSysteme
 runtime: org.gnome.Platform
-runtime-version: "49"
+runtime-version: "51"
 sdk: org.gnome.Sdk
 command: hub-systeme
 finish-args:
@@ -14,10 +14,6 @@ finish-args:
   - --filesystem=xdg-data/hub-systeme:create
   - --talk-name=org.freedesktop.Flatpak
   - --talk-name=org.freedesktop.Notifications
-  - --system-talk-name=org.freedesktop.PolicyKit1
-  - --system-talk-name=org.freedesktop.systemd1
-  - --socket=system-bus
-  - --socket=session-bus
 modules:
   - name: python3-psutil
     buildsystem: simple
@@ -32,7 +28,7 @@ modules:
       - install -d ${FLATPAK_DEST}/share/hub-systeme
       - find core ui ui_kit -type d -name __pycache__ -prune -exec rm -rf {} +
       - find core ui ui_kit -type f -name '*.pyc' -delete
-      - cp -a main.py VERSION LICENSE COPYRIGHT LEGAL.md README.md requirements.txt core ui ui_kit ${FLATPAK_DEST}/share/hub-systeme/
+      - cp -a main.py VERSION LICENSE LICENSE.fr.md NOTICE COPYRIGHT LEGAL.md TERMS.md PRIVACY.md SECURITY.md THIRD_PARTY_NOTICES.md TRADEMARK.md README.md requirements.txt core ui ui_kit ${FLATPAK_DEST}/share/hub-systeme/
       - install -Dm755 packaging/flatpak/hub-systeme.in ${FLATPAK_DEST}/bin/hub-systeme
       - install -Dm644 packaging/flatpak/org.mraurevox.HubSysteme.desktop
         ${FLATPAK_DEST}/share/applications/org.mraurevox.HubSysteme.desktop

@@ -14,7 +14,8 @@ DEFAULTS: dict[str, Any] = {
     "language": "fr",
     "language_chosen": False,
     "alerts_enabled": True,
-    "auto_update_on_startup": True,
+    # Opt-in: no network call at startup unless the user ticks it in Preferences.
+    "auto_update_on_startup": False,
     "thresholds": {
         "cpu_percent": 90.0,
         "ram_percent": 90.0,
@@ -163,6 +164,9 @@ def load_settings() -> dict[str, Any]:
         except (OSError, json.JSONDecodeError, TypeError):
             pass
     data["language"] = coerce_language(data.get("language"))
+    data["auto_update_on_startup"] = bool(
+        (raw or {}).get("auto_update_on_startup", DEFAULTS["auto_update_on_startup"]) is True
+    )
     if raw is None:
         data["language_chosen"] = False
     else:
@@ -199,9 +203,10 @@ def evaluate_alerts(metrics: dict[str, Any], settings: dict[str, Any]) -> list[s
         messages.append(i18n.t("alert_cpu", value=f"{cpu:.0f}"))
     if ram >= float(th.get("ram_percent", 90)):
         messages.append(i18n.t("alert_ram", value=f"{ram:.0f}"))
-    temps = (metrics.get("cpu") or {}).get("temperatures_c") or []
-    if temps:
-        temp_c = float(temps[0].get("current") or 0)
+    from core import sensors
+
+    temp_c = sensors.cpu_temp_from_metrics(metrics)
+    if temp_c is not None:
         if temp_c >= float(th.get("temp_celsius", 85)):
             messages.append(i18n.t("alert_temp", value=f"{temp_c:.0f}"))
     for part in (metrics.get("disks") or {}).get("partitions") or []:

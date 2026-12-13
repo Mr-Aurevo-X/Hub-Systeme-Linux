@@ -13,7 +13,7 @@ gi.require_version("Adw", "1")
 
 from gi.repository import Adw, Gtk  # noqa: E402
 
-from core import alerts, health, i18n, link_status, monitoring, process, settings as app_settings
+from core import alerts, health, i18n, link_status, monitoring, process, sensors, settings as app_settings
 from core import backup as backup_mod
 from core import smart as smart_mod
 from ui.adw_compat import make_message_dialog
@@ -79,13 +79,7 @@ def _root_disk_percent(disks: dict[str, Any]) -> float | None:
 
 
 def _cpu_temp_c(cpu: dict[str, Any]) -> float | None:
-    temps = cpu.get("temperatures_c") or []
-    if not temps:
-        return None
-    try:
-        return float(temps[0].get("current"))
-    except (TypeError, ValueError, IndexError):
-        return None
+    return sensors.cpu_temp(cpu.get("temperatures_c") or [])
 
 
 def build(win: Any) -> Gtk.Widget:
@@ -446,6 +440,12 @@ def update(win: Any, metrics: dict[str, Any]) -> None:
     _update_metric_list(win, win._iface_list, win._iface_rows, iface_items)
 
     sensor_items: list[tuple[str, str]] = []
+    # Component summary first (CPU / NVMe / motherboard / GPU), then raw sensors.
+    for comp in sensors.summary(cpu.get("temperatures_c") or [], gpu.get("devices") or []):
+        title = i18n.t(f"sensor_{comp['kind']}")
+        if comp.get("index", 1) > 1:
+            title = f"{title} {comp['index']}"
+        sensor_items.append((f"{title} · {comp['source']}", f"{float(comp['value']):.1f} °C"))
     for sensor in metrics.get("sensors") or []:
         label = str(sensor.get("label") or sensor.get("kind") or "?")
         value = sensor.get("value")

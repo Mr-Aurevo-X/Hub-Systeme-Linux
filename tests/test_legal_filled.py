@@ -17,6 +17,6 @@ def test_legal_named_and_not_stub() -> None:
     assert "100 % en local" not in cgu
     assert "installation automatique" in cgu.lower()
     assert "GitHub" in rgpd
-    assert "désactivable" in rgpd
+    assert "désactivée par défaut" in rgpd  # update check is opt-in
     assert "si vous le demandez" not in rgpd
     assert "Gest_Linux_Pro" not in rgpd

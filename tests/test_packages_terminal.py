@@ -20,7 +20,8 @@ def test_package_check_script_is_live(tmp_path: Path, monkeypatch) -> None:
     assert "set -u" in text
     assert "set -e" not in text
     assert "pkexec" in text
-    assert "pacman -Sy" in text
+    assert "pacman -Sy" not in text  # no Arch partial upgrade
+    assert "checkupdates" in text
     assert "pacman -Qu" in text
     assert "flatpak remote-ls --updates" in text
     assert "apt-get update" in text

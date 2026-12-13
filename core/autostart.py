@@ -11,7 +11,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-UNIT_RE = re.compile(r"^[A-Za-z0-9@_.\\-]+$")
+UNIT_RE = re.compile(r"^[A-Za-z0-9@_.\\][A-Za-z0-9@_.\\-]*$")
 
 
 class AutostartError(Exception):

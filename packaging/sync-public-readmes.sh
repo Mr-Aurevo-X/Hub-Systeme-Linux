@@ -24,6 +24,6 @@ put_legal_file() {
 }
 
 echo "Gest ${GEST_VERSION} : hubs CT-only — pas de README hub depuis Gest."
-echo "Flatpak : https://github.com/Mr-Aurevo-X/Hub-Systeme/releases"
+echo "Flatpak : https://github.com/Mr-Aurevo-X/Hub-Systeme-Linux/releases"
 put_legal_file "Mr-Aurevo-X/linux-releases"
 put_legal_file "Mr-Aurevo-X/linux-flatpak-releases"

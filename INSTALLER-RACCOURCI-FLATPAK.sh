@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Crée / met à jour le raccourci menu Hub Système (installation Flatpak).
 set -euo pipefail
 

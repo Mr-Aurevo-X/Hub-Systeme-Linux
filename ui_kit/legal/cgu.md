@@ -6,7 +6,7 @@ Licence : GNU GPL-3.0-or-later
 
 ## 1. Objet
 
-Hub Système est une application de bureau Linux (GTK 4 / libadwaita). **Local-first** : pas de télémétrie. Une lecture GitHub (versions) peut partir au démarrage si l'option Préférences est activée (défaut : oui) — voir RGPD.
+Hub Système est une application de bureau Linux (GTK 4 / libadwaita). **Local-first** : pas de télémétrie. Une lecture GitHub (versions) ne part au démarrage que si vous cochez l'option dans les Préférences (défaut : non) — voir RGPD.
 
 ## 2. Licence
 

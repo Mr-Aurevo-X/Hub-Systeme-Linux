@@ -15,7 +15,7 @@ Vous pouvez supprimer ce dossier à tout moment.
 
 ## Réseau
 
-- **Vérif. versions au démarrage** (Préférences, **activée par défaut**, désactivable) : GET `api.github.com/repos/Mr-Aurevo-X/Hub-Systeme-Linux/releases` (lecture seule). GitHub peut voir IP / User-Agent selon sa politique.
+- **Vérif. versions au démarrage** (Préférences, **désactivée par défaut**, opt-in) : GET `api.github.com/repos/Mr-Aurevo-X/Hub-Systeme-Linux/releases` (lecture seule). GitHub peut voir IP / User-Agent selon sa politique.
 - **Dons / liens externes** : uniquement sur clic.
 
 Les pages métier (processus, services, disque, paquets, etc.) restent locales.
