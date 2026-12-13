@@ -31,7 +31,7 @@ dist:
 		--exclude='dist' \
 		--exclude='.pytest_cache' \
 		--transform 's,^\./,$(APP_NAME)-$(VERSION)/,' \
-		./VERSION ./LICENSE ./COPYRIGHT ./LEGAL.md ./README.md ./requirements.txt ./main.py \
+		./VERSION ./LICENSE ./LICENSE.fr.md ./NOTICE ./COPYRIGHT ./LEGAL.md ./TERMS.md ./PRIVACY.md ./SECURITY.md ./THIRD_PARTY_NOTICES.md ./TRADEMARK.md ./README.md ./requirements.txt ./main.py \
 		./install.sh ./uninstall.sh ./LANCER.sh ./INSTALLER-RACCOURCI.sh ./INSTALLER-RACCOURCI-FLATPAK.sh \
 		./Hub-Systeme.desktop ./Makefile ./MANIFEST \
 		./core ./ui ./ui_kit ./packaging ./docs

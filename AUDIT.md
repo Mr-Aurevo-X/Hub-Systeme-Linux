@@ -81,16 +81,27 @@ Reste ⚠️ :
 - Kill par PID nu : course possible avec la réutilisation d'un PID entre l'affichage et la confirmation (vérifier `create_time` avant d'envoyer le signal).
 - Code mort accessible à personne : pages Réseau/Sécurité (`ui/main_window.py:1889, 2358`), `fleet`, `users.lock_user`, `power.set_governor`, `firewall`, `network_ctl.wifi_connect` (qui mettrait le mot de passe Wi-Fi dans l'argv). À supprimer ou à déplacer vers les hubs dédiés.
 
-**Réseau — « 100 % local »** ❓ : la description GitHub dit « 100% local », mais l'app fait **au démarrage, par défaut**, un GET vers `api.github.com/repos/Mr-Aurevo-X/Hub-Systeme-Linux/releases/latest` (puis `?per_page=5`), avec IP et `User-Agent: HubSysteme/<version>` (`ui/main_window.py:136`, réglage `auto_update_on_startup=True` dans `core/settings.py:17`). C'est documenté dans README / LEGAL.md / RGPD et désactivable dans les Préférences. **Défaut non modifié** (consigne). Autres appels : `link_status` fait un UDP `connect(1.1.1.1:80)` qui n'envoie aucun paquet (simple lookup de route) ; lien Discord seulement au clic. Aucune télémétrie. → Corriger la description GitHub (par ex. « local-first ; vérif. de MAJ GitHub désactivable »).
+**Réseau — « 100 % local »** 🔧 : sur `main`, l'app faisait **au démarrage, par défaut**, un GET vers `api.github.com/repos/Mr-Aurevo-X/Hub-Systeme-Linux/releases/latest` (puis `?per_page=5`), avec IP et `User-Agent: HubSysteme/<version>` (`auto_update_on_startup=True`). **Décision utilisateur appliquée : opt-in.** Désormais :
+- défaut `False` ;
+- au premier lancement et pour les réglages existants sans la clé, la case est décochée (seul un `true` explicite la garde active) ;
+- aucun appel réseau au démarrage par défaut ;
+- vérif. hors fil UI (`run_in_thread`), timeout HTTP 15 s ;
+- texte mis à jour dans README, PRIVACY, LEGAL, CGU/RGPD in-app et metainfo ;
+- tests dans `tests/test_update_optin.py`.
+
+À noter : un réglage déjà enregistré par une version précédente avec `true` (l'ancien défaut, sauvegardé dans `settings.json`) reste actif.
+Autres appels : `link_status` fait un UDP `connect(1.1.1.1:80)` qui n'envoie aucun paquet (simple lookup de route) ; lien Discord seulement au clic. Aucune télémétrie.
+⚠️ **Réglage GitHub, non modifié (consigne)** : la description du dépôt dit encore « 100% local ». Avec l'opt-in, c'est exact par défaut ; suggestion : « local-first ; vérif. de MAJ GitHub optionnelle ».
 
 ## 6. Cohérence
 
 - **Version** : `VERSION` = metainfo (`1.1.5`, 2026-09-20) = README (liens v1.1.5) = release GitHub `v1.1.5` (Latest, assets `.flatpak` + `INSTALLER-RACCOURCI-FLATPAK.sh` + `LEGAL.md`) ✅. `chrome_config.APP_VERSION` lit `VERSION` ✅. `MANIFEST` n'a pas de version.
 - **`Mr-Aurevo-X/linux-flatpak-releases`** (lu sans modifier) : Hub Système **n'y figure pas** (seul Crypto Tracker ; les LEGAL concernent UtilKit / Gest Linux Pro). La release vit sur `Hub-Systeme-Linux` lui-même. ❓ Choisir un canal unique et l'indiquer dans les deux README.
 - **Liens** 🔧 : `install.sh`, `packaging/COMPAT.md`, `FLATHUB.md`, `sync-public-readmes.sh` et `public-readme-native.md.in` pointaient vers `Mr-Aurevo-X/Hub-Systeme`, qui est le **hub Windows** (PC Command). Corrigés vers `Hub-Systeme-Linux`.
-- **Licence** ❓ : LICENSE, COPYRIGHT, SPDX, metainfo et README disent GPL-3.0-or-later ✅. Mais le dépôt GitHub a le **topic `polyform-noncommercial`**, et `packaging/public-readme-flatpak.md.in` / `public-readme-native.md.in` disent « Logiciel propriétaire » (copié de Crypto Tracker). Incohérent : à trancher.
+- **Licence** 🔧 : GPL-3.0-or-later partout, et le dépôt Linux l'a toujours été (aucune version PolyForm dans l'historique). Jeu de fichiers aligné sur le hub Windows `Hub-Systeme`, adapté à Linux/Flatpak : `LICENSE` (texte GPL-3.0 identique à la référence), `LICENSE.fr.md`, `NOTICE`, `PRIVACY.md`, `SECURITY.md`, `TERMS.md`, `THIRD_PARTY_NOTICES.md`, `TRADEMARK.md`, tous embarqués dans le Flatpak et dans `MANIFEST`. Mis en cohérence : `COPYRIGHT`, `LEGAL.md` (la restriction d'usage « personnel ou professionnel… », contraire à la GPL, est retirée), `ui_kit/legal/licenses.md`, en-têtes SPDX ajoutés aux 4 scripts qui n'en avaient pas, `project_license` du metainfo (déjà GPL-3.0-or-later). Le « Logiciel propriétaire » des modèles `packaging/public-readme-*.md.in` concerne **Crypto Tracker** (README multi-apps), pas Hub Système : pas de contradiction.
+⚠️ **Topic GitHub `polyform-noncommercial`** sur le dépôt : contradictoire avec la GPL. **Non modifié** (consigne : rien changer sur GitHub) ; à retirer à la main.
 - **Noms hérités** ⚠️ : `Makefile` `APP_NAME := Gest_Linux_Pro`, en-tête de `MANIFEST`, `COMPAT.md` « MAJ auto via API Gest_Linux_Pro », logger `gest.updater`. COMPAT.md mentionne encore « runtime GNOME 49 ».
-- README : à jour pour l'install Flatpak 1.1.5 ; il dit « runtime GNOME 49 », à passer à 51 lors de la prochaine release.
+- README 🔧 : réécrit **en anglais**, avec la même structure que le README Windows (accroche, badges release / licence / « Linux (Flatpak) », Features, Install Flatpak uniquement, Privacy, License). Les liens d'install pointent toujours vers la release publiée v1.1.5.
 
 ### Chemins de release non-Flatpak (décision produit : Flatpak uniquement) ❓
 
@@ -110,4 +121,4 @@ Reste ⚠️ :
 Manifeste corrigé (runtime **GNOME 51**, sans `system-bus` / `session-bus`) : `packaging/build-flatpak.sh` → OK, `desktop-file-validate` + `appstreamcli` OK.
 Lancé depuis le dossier de build (`flatpak-builder --run`, sans installer, pour ne pas écraser le 1.1.5 installé) dans un kwin_wayland headless : `is_flatpak=True`, les **13 pages** s'ouvrent sans exception. Elles affichent bien les données de **l'hôte** via `flatpak-spawn --host` : processus hôte, services systemd, journald, paquets pacman + flatpak, clichés snapper. Retirer l'accès complet au bus ne casse donc rien.
 
-⚠️ README et `packaging/COMPAT.md` disent encore « runtime GNOME 49 ». C'est exact pour le bundle 1.1.5 publié ; à passer à 51 lors de la prochaine release (bump VERSION + metainfo).
+⚠️ `packaging/COMPAT.md` dit encore « runtime GNOME 49 ». C'est exact pour le bundle 1.1.5 publié ; à passer à 51 lors de la prochaine release (bump VERSION + metainfo).

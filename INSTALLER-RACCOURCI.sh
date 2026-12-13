@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Crée un raccourci sur le Bureau de la VM qui lance correctement l'app
 # (évite le double-clic "muet" sur le partage noexec).
 set -e

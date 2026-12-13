@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Lance Hub Système.
 # - code sur le partage (souvent noexec) → toujours via bash + python3 système
 # - GTK4 / Libadwaita / PyGObject viennent des paquets apt (pas d'un venv)
