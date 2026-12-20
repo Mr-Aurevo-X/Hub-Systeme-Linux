@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Reusable GTK4 / Libadwaita widgets for Gest_Linux_Pro."""
+"""Reusable GTK4 / Libadwaita widgets for Hub Système."""
 
 from __future__ import annotations
 

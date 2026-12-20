@@ -1,7 +1,7 @@
 # linux-releases
 
 Releases **natives** publiques pour les apps listées ici (pas de sources).  
-**Crypto Tracker** sur ce hub. **Hub Système** (Flatpak) : [Gest_Linux_Pro](https://github.com/Mr-Aurevo-X/Hub-Systeme). **UtilKit** : [UtilKit](https://github.com/Mr-Aurevo-X/UtilKit).
+**Crypto Tracker** sur ce hub. **Hub Système** (Flatpak) : [Hub-Systeme](https://github.com/Mr-Aurevo-X/Hub-Systeme). **UtilKit** : [UtilKit](https://github.com/Mr-Aurevo-X/UtilKit).
 
 **Pas de Flatpak ici.** → https://github.com/Mr-Aurevo-X/linux-flatpak-releases
 
@@ -58,7 +58,7 @@ Retirer une ancienne native CachyOS : `bash ~/.local/share/hub-systeme/uninstall
 
 - **Copyright © 2026 Mr-Aurevo-X.** Code sous GPL-3.0-or-later.
 - **CGU :** logiciel « en l’état » ; vous êtes responsable des actions système (pkexec, services, pare-feu, clichés, paquets). Redistribution sous GPL.
-- **RGPD :** aucune collecte par Mr-Aurevo-X. Fichiers locaux `~/.config/hub-systeme/`, `~/.local/share/hub-systeme/`. MAJ GitHub (`Gest_Linux_Pro/releases`) désactivable.
+- **RGPD :** aucune collecte par Mr-Aurevo-X. Fichiers locaux `~/.config/hub-systeme/`, `~/.local/share/hub-systeme/`. MAJ GitHub (`Hub-Systeme/releases`) désactivable.
 - Texte complet : [`LEGAL-Hub-Systeme.md`](https://github.com/Mr-Aurevo-X/linux-releases/blob/main/LEGAL-Hub-Systeme.md).
 
 © 2026 Mr-Aurevo-X. Crypto Tracker : propriétaire. Hub Système : GPL-3.0-or-later.

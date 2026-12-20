@@ -18,6 +18,7 @@ def config_dir() -> Path:
 
 
 def legacy_config_dirs() -> list[Path]:
+    # "gest-linux-pro" = ancien nom de l'app (Gest Linux Pro) : gardé pour migrer la config des anciens utilisateurs.
     base = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
     return [base / "hub-systeme", base / "gest-linux-pro"]
 

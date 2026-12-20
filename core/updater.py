@@ -39,6 +39,7 @@ SHORTCUT_DIRECT = (
     "v{version}/" + SHORTCUT_ASSET
 )
 
+# NATIVE_* : canal tarball historique. "Gest_Linux_Pro" est l'ancien nom des tags / assets GitHub (releases déjà publiées) : ne pas renommer.
 NATIVE_RELEASES_API = "https://api.github.com/repos/Mr-Aurevo-X/linux-releases/releases"
 NATIVE_RELEASES_LATEST_API = f"{NATIVE_RELEASES_API}/latest"
 NATIVE_RELEASES_LIST_API = f"{NATIVE_RELEASES_API}?per_page=5"
