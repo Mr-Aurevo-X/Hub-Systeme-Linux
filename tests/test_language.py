@@ -50,6 +50,7 @@ def test_language_prompt_first_run_and_legacy(tmp_path: Path, monkeypatch: pytes
 
 
 def test_nav_includes_dashboard_machine_logs() -> None:
+    pytest.importorskip("gi")
     previous = i18n.get_language()
     try:
         i18n.set_language("fr")

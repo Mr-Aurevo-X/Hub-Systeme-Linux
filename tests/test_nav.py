@@ -1,8 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 from __future__ import annotations
 
-from ui.nav import flat_nav_items, group_for_page, nav_groups, validate_nav_registry
-from ui.pages import PAGE_KEYS
+import pytest
+
+pytest.importorskip("gi")  # sans GTK : module sauté
+
+from ui.nav import flat_nav_items, group_for_page, nav_groups, validate_nav_registry  # noqa: E402
+from ui.pages import PAGE_KEYS  # noqa: E402
 
 
 def test_nav_registry_matches_pages() -> None:
