@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from core import backup, host
+from core.i18n import t
 
 _SKIP_FS = {
     "squashfs",
@@ -343,11 +344,11 @@ def to_text(sheet: dict[str, Any]) -> str:
     updates = sheet.get("updates") or {}
     snaps = sheet.get("snapshots") or {}
     lines = [
-        f"Hôte : {ident.get('hostname') or '—'}",
+        t("sheet_host", value=ident.get('hostname') or '—'),
         f"OS : {ident.get('pretty_name') or '—'} ({ident.get('os_id') or '—'}) {ident.get('version') or ''}".rstrip(),
-        f"Noyau : {ident.get('kernel') or '—'} · {ident.get('arch') or '—'}",
-        f"CPU : {cpu.get('model') or '—'} · {cpu.get('logical_cores') or 0} cœurs",
-        f"RAM : {ram.get('used_gib', 0)} / {ram.get('total_gib', 0)} Gio ({ram.get('percent', 0)}%)",
+        t("sheet_kernel", kernel=ident.get('kernel') or '—', arch=ident.get('arch') or '—'),
+        t("sheet_cpu", model=cpu.get('model') or '—', cores=cpu.get('logical_cores') or 0),
+        t("sheet_ram", used=ram.get('used_gib', 0), total=ram.get('total_gib', 0), percent=ram.get('percent', 0)),
     ]
     devices = gpu.get("devices") or []
     if devices:
@@ -357,19 +358,25 @@ def to_text(sheet: dict[str, Any]) -> str:
         lines.append("GPU : —")
     for part in sheet.get("storage") or []:
         lines.append(
-            f"Stockage {part.get('mountpoint')} : {part.get('used_gib', 0)} / "
-            f"{part.get('total_gib', 0)} Gio ({part.get('percent', 0)}% · libre {part.get('free_gib', 0)})"
+            t(
+                "sheet_storage",
+                mount=part.get('mountpoint'),
+                used=part.get('used_gib', 0),
+                total=part.get('total_gib', 0),
+                percent=part.get('percent', 0),
+                free=part.get('free_gib', 0),
+            )
         )
-    lines.append(f"Passerelle : {net.get('gateway') or '—'}")
+    lines.append(t("sheet_gateway", value=net.get('gateway') or '—'))
     dns = ", ".join(net.get("dns") or []) or "—"
     lines.append(f"DNS : {dns}")
     for iface in net.get("interfaces") or []:
         addrs = list(iface.get("ipv4") or []) + list(iface.get("ipv6") or [])
         lines.append(f"Iface {iface.get('name') or '?'} : {', '.join(addrs) or '—'}")
     lines.append(f"Uptime : {tinfo.get('uptime') or '—'} · {tinfo.get('timezone') or ''} {tinfo.get('datetime') or ''}".rstrip())
-    lines.append(f"MAJ en attente (cache local) : {updates.get('pending', 0)}")
-    detected = "oui" if snaps.get("detected") else "non"
-    lines.append(f"Clichés Timeshift/Snapper : {detected} ({snaps.get('backend') or 'none'})")
+    lines.append(t("sheet_updates", count=updates.get('pending', 0)))
+    detected = t("sheet_yes") if snaps.get("detected") else t("sheet_no")
+    lines.append(t("sheet_snapshots", detected=detected, backend=snaps.get('backend') or 'none'))
     return "\n".join(lines) + "\n"
 
 
@@ -398,7 +405,7 @@ def to_csv(sheet: dict[str, Any]) -> str:
             [
                 "storage",
                 part.get("mountpoint") or "",
-                f"{part.get('used_gib', 0)}/{part.get('total_gib', 0)} Gio {part.get('percent', 0)}%",
+                f"{part.get('used_gib', 0)}/{part.get('total_gib', 0)} {t('unit_gib')} {part.get('percent', 0)}%",
             ]
         )
     net = sheet.get("network") or {}

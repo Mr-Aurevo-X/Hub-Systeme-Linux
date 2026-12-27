@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import Any
 
 from core import settings as app_settings
+from core.i18n import t
 
 _GRADES = (
     (90, "A"),
@@ -98,7 +99,7 @@ def evaluate(
             "disk",
             page="cleaner",
             ok=disk is None or disk < disk_th,
-            label="Disque N/A" if disk is None else f"Disque {disk:.0f}%",
+            label=t("health_disk_na") if disk is None else t("health_disk", value=disk),
             penalty=20,
         ),
         _item(
@@ -134,7 +135,7 @@ def evaluate(
                 "battery",
                 page="dashboard",
                 ok=plugged or pct >= 15.0,
-                label=f"Batterie {pct:.0f}%",
+                label=t("health_battery", value=pct),
                 penalty=5,
             )
         )

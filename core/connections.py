@@ -10,6 +10,7 @@ import re
 from typing import Any
 
 from core import executil, host, settings as app_settings
+from core.i18n import t
 
 _SS_ARGV = ["ss", "-H", "-tuanp"]
 _KEEP_STATES = frozenset({"ESTAB", "ESTABLISHED", "LISTEN", "UNCONN"})
@@ -108,11 +109,11 @@ def _ip_in_allow_entry(addr: ipaddress.IPv4Address | ipaddress.IPv6Address, raw:
 def add_allowlist_entry(raw: str, current: list[str] | None = None) -> list[str]:
     text = (raw or "").strip()
     if not text or _UNSAFE_ALLOW.search(text) or any(ch.isspace() for ch in text):
-        raise ConnectionError("Entrée allowlist invalide")
+        raise ConnectionError(t("conn_err_allowlist"))
     try:
         ipaddress.ip_network(text, strict=False)
     except ValueError as exc:
-        raise ConnectionError("Entrée allowlist invalide") from exc
+        raise ConnectionError(t("conn_err_allowlist")) from exc
     out: list[str] = []
     seen: set[str] = set()
     for item in list(current or []) + [text]:
@@ -205,7 +206,7 @@ def list_connections(
     empty = {
         "available": False,
         "needs_elevation": False,
-        "message": "ss introuvable sur l’hôte (paquet iproute2).",
+        "message": t("conn_err_no_ss"),
         "items": [],
     }
     if host.which("ss") is None:
@@ -233,7 +234,7 @@ def list_connections(
         return {
             "available": False,
             "needs_elevation": False,
-            "message": err or "ss a échoué",
+            "message": err or t("conn_err_ss"),
             "items": [],
         }
     items = parse_ss(getattr(completed, "stdout", None) or "")

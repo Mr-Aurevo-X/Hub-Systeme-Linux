@@ -8,6 +8,8 @@ import shutil
 import subprocess
 from typing import Sequence
 
+from core.i18n import t
+
 log = logging.getLogger("gest.executil")
 
 
@@ -23,7 +25,7 @@ def run(
 ) -> subprocess.CompletedProcess[str]:
     """Run ``cmd`` as argv list (never through a shell)."""
     if not cmd:
-        raise ExecError("Commande vide")
+        raise ExecError(t("exec_err_empty"))
     try:
         completed = subprocess.run(
             list(cmd),
@@ -34,16 +36,16 @@ def run(
             env=env,
         )
     except subprocess.TimeoutExpired as exc:
-        raise ExecError(f"Délai dépassé ({timeout:.0f}s): {' '.join(cmd[:4])}") from exc
+        raise ExecError(t("exec_err_timeout", seconds=timeout, command=' '.join(cmd[:4]))) from exc
     except OSError as exc:
-        raise ExecError(f"Échec d'exécution: {exc}") from exc
+        raise ExecError(t("exec_err_run", detail=exc)) from exc
     return completed
 
 
 def require_cmd(name: str) -> str:
     path = shutil.which(name)
     if path is None:
-        raise ExecError(f"{name} introuvable")
+        raise ExecError(t("err_cmd_not_found", name=name))
     return path
 
 
@@ -76,4 +78,4 @@ def check_ok(
     if completed.returncode == 0:
         return (completed.stdout or "").strip()
     err = (completed.stderr or completed.stdout or "").strip()
-    raise ExecError(err or f"{what} a échoué ({completed.returncode})")
+    raise ExecError(err or t("err_what_failed_code", what=what, code=completed.returncode))

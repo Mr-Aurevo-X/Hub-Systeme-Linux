@@ -14,6 +14,7 @@ from typing import Any
 import psutil
 
 from core import host
+from core.i18n import t
 
 _BYTES_PER_GIB = 1024**3
 _BYTES_PER_MIB = 1024**2
@@ -537,5 +538,5 @@ def format_uptime(boot_time: float) -> str:
     hours, rem = divmod(rem, 3600)
     minutes, _ = divmod(rem, 60)
     if days:
-        return f"{days}j {hours:02d}h {minutes:02d}m"
+        return t("uptime_days", days=days, hours=hours, minutes=minutes)
     return f"{hours:02d}h {minutes:02d}m"

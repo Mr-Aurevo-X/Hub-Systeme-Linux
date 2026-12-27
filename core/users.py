@@ -10,6 +10,8 @@ import shutil
 import subprocess
 from typing import Any
 
+from core.i18n import t
+
 USER_RE = re.compile(r"^[a-z_][a-z0-9_-]*[$]?$")
 
 
@@ -51,9 +53,9 @@ def list_groups() -> list[dict[str, Any]]:
 
 def lock_user(username: str, lock: bool = True) -> None:
     if not USER_RE.match(username):
-        raise UsersError("Nom d'utilisateur invalide")
+        raise UsersError(t("users_err_name"))
     if shutil.which("pkexec") is None:
-        raise UsersError("pkexec introuvable")
+        raise UsersError(t("err_cmd_not_found", name="pkexec"))
     action = "--lock" if lock else "--unlock"
     completed = subprocess.run(
         ["pkexec", "usermod", action, username],
@@ -63,4 +65,4 @@ def lock_user(username: str, lock: bool = True) -> None:
         timeout=30,
     )
     if completed.returncode != 0:
-        raise UsersError((completed.stderr or completed.stdout or "échec usermod").strip())
+        raise UsersError((completed.stderr or completed.stdout or t("users_err_usermod")).strip())

@@ -9,6 +9,7 @@ from typing import Any
 import psutil
 
 from core import host
+from core.i18n import t
 
 SIGNAL_MAP = {
     "TERM": signal.SIGTERM,
@@ -94,7 +95,7 @@ def list_processes(*, limit: int | None = None) -> list[dict[str, Any]]:
 def process_details(pid: int) -> dict[str, Any]:
     """Return detailed information for a single process."""
     if not isinstance(pid, int) or pid <= 0:
-        raise ProcessError("PID invalide", pid=pid)
+        raise ProcessError(t("proc_err_pid"), pid=pid)
 
     if host.is_flatpak():
         try:
@@ -108,10 +109,10 @@ def process_details(pid: int) -> dict[str, Any]:
     try:
         proc = psutil.Process(pid)
     except psutil.NoSuchProcess as exc:
-        raise ProcessError(f"Processus {pid} introuvable", pid=pid) from exc
+        raise ProcessError(t("proc_err_missing", pid=pid), pid=pid) from exc
     except psutil.AccessDenied as exc:
         raise ProcessError(
-            f"Permission refusée pour accéder au processus {pid}",
+            t("proc_err_access", pid=pid),
             pid=pid,
         ) from exc
 
@@ -157,10 +158,10 @@ def process_details(pid: int) -> dict[str, Any]:
             except (psutil.Error, PermissionError, OSError):
                 cpu = 0.0
     except psutil.NoSuchProcess as exc:
-        raise ProcessError(f"Processus {pid} introuvable", pid=pid) from exc
+        raise ProcessError(t("proc_err_missing", pid=pid), pid=pid) from exc
     except psutil.AccessDenied as exc:
         raise ProcessError(
-            f"Permission refusée pour accéder au processus {pid}",
+            t("proc_err_access", pid=pid),
             pid=pid,
         ) from exc
 
@@ -192,19 +193,19 @@ def kill_process(pid: int, sig: int | str = signal.SIGTERM) -> None:
     if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 1:
         # PID 1 (init/systemd) is never a valid target; 0 / negatives would
         # signal whole process groups.
-        raise ProcessError("PID invalide", pid=pid)
+        raise ProcessError(t("proc_err_pid"), pid=pid)
     if pid == os.getpid():
-        raise ProcessError("Refus : Hub Système ne peut pas se terminer lui-même", pid=pid)
+        raise ProcessError(t("proc_err_self"), pid=pid)
 
     if isinstance(sig, str):
         key = sig.upper().removeprefix("SIG")
         if key not in SIGNAL_MAP:
-            raise ProcessError(f"Signal inconnu: {sig}", pid=pid)
+            raise ProcessError(t("proc_err_signal_unknown", signal=sig), pid=pid)
         signum = SIGNAL_MAP[key]
     else:
         signum = int(sig)
         if signum not in {int(s) for s in SIGNAL_MAP.values()}:
-            raise ProcessError(f"Signal inconnu: {sig}", pid=pid)
+            raise ProcessError(t("proc_err_signal_unknown", signal=sig), pid=pid)
 
     if host.is_flatpak():
         try:
@@ -216,25 +217,25 @@ def kill_process(pid: int, sig: int | str = signal.SIGTERM) -> None:
     try:
         process = psutil.Process(pid)
     except psutil.NoSuchProcess as exc:
-        raise ProcessError(f"Processus {pid} introuvable", pid=pid) from exc
+        raise ProcessError(t("proc_err_missing", pid=pid), pid=pid) from exc
     except psutil.AccessDenied as exc:
         raise ProcessError(
-            f"Permission refusée pour accéder au processus {pid}",
+            t("proc_err_access", pid=pid),
             pid=pid,
         ) from exc
 
     try:
         process.send_signal(signum)
     except psutil.NoSuchProcess as exc:
-        raise ProcessError(f"Processus {pid} introuvable", pid=pid) from exc
+        raise ProcessError(t("proc_err_missing", pid=pid), pid=pid) from exc
     except psutil.AccessDenied as exc:
         raise ProcessError(
-            f"Permission refusée pour signaler le processus {pid}",
+            t("proc_err_signal", pid=pid),
             pid=pid,
         ) from exc
     except PermissionError as exc:
         raise ProcessError(
-            f"Permission refusée pour signaler le processus {pid}",
+            t("proc_err_signal", pid=pid),
             pid=pid,
         ) from exc
 
@@ -246,7 +247,7 @@ def renice_process(pid: int, nice: int) -> None:
     import subprocess
 
     if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 1:
-        raise ProcessError("PID invalide", pid=pid)
+        raise ProcessError(t("proc_err_pid"), pid=pid)
     value = max(-20, min(19, int(nice)))
     if host.is_flatpak():
         try:
@@ -258,11 +259,11 @@ def renice_process(pid: int, nice: int) -> None:
         psutil.Process(pid).nice(value)
         return
     except psutil.NoSuchProcess as exc:
-        raise ProcessError(f"Processus {pid} introuvable", pid=pid) from exc
+        raise ProcessError(t("proc_err_missing", pid=pid), pid=pid) from exc
     except (psutil.AccessDenied, PermissionError, OSError):
         pass
     if shutil.which("pkexec") is None:
-        raise ProcessError("Permission refusée (pkexec introuvable)", pid=pid)
+        raise ProcessError(t("proc_err_no_pkexec"), pid=pid)
     completed = subprocess.run(
         ["pkexec", "renice", "-n", str(value), "-p", str(pid)],
         check=False,
@@ -273,7 +274,7 @@ def renice_process(pid: int, nice: int) -> None:
     )
     if completed.returncode != 0:
         raise ProcessError(
-            (completed.stderr or completed.stdout or "renice a échoué").strip(),
+            (completed.stderr or completed.stdout or t("err_what_failed", what="renice")).strip(),
             pid=pid,
         )
 

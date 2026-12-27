@@ -7,7 +7,7 @@ import socket
 import subprocess
 from shutil import which
 
-_UNAVAILABLE = "réseau: n/a"
+from core.i18n import t
 
 
 def parse_default_ipv4(route_text: str) -> str | None:
@@ -30,7 +30,7 @@ def format_summary(hostname: str | None, ipv4: str | None) -> str:
     addr = (ipv4 or "").strip()
     if host and addr:
         return f"{host} {addr}"
-    return _UNAVAILABLE
+    return t("link_unavailable")
 
 
 def _hostname() -> str | None:

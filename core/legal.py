@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-HOLDER = "Mr-Aurevo-X"
+HOLDER = "Mr-Aurevo"
 YEAR = "2026"
 
 

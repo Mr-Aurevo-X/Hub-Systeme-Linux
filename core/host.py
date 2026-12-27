@@ -16,6 +16,8 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from core.i18n import t
+
 _orig_run = subprocess.run
 _orig_which = shutil.which
 _installed = False
@@ -198,17 +200,24 @@ def list_processes(*, limit: int | None = None) -> list[dict[str, Any]]:
     return rows if isinstance(rows, list) else []
 
 
+def _probe_error(code: object, pid: int) -> str:
+    """The probe runs on the host without i18n: turn its code into a message."""
+    if code == "process_not_found":
+        return t("proc_err_missing", pid=pid)
+    return str(code)
+
+
 def process_details(pid: int) -> dict[str, Any]:
     data = _host_probe("details", str(int(pid)), timeout=8.0)
     if data.get("error"):
-        raise RuntimeError(str(data["error"]))
+        raise RuntimeError(_probe_error(data["error"], pid))
     return data
 
 
 def process_tree(pid: int) -> dict[str, Any]:
     data = _host_probe("tree", str(int(pid)), timeout=8.0)
     if data.get("error"):
-        raise RuntimeError(str(data["error"]))
+        raise RuntimeError(_probe_error(data["error"], pid))
     return data
 
 
@@ -220,7 +229,7 @@ def _needs_root(completed: subprocess.CompletedProcess[Any]) -> bool:
 
 def kill_process(pid: int, signum: int) -> None:
     if int(pid) <= 1:
-        raise RuntimeError("PID invalide")
+        raise RuntimeError(t("proc_err_pid"))
     completed = run(
         ["env", "LC_ALL=C", "kill", f"-{int(signum)}", str(int(pid))],
         check=False,
@@ -231,9 +240,9 @@ def kill_process(pid: int, signum: int) -> None:
     if completed.returncode == 0:
         return
     if not _needs_root(completed):
-        raise RuntimeError((completed.stderr or completed.stdout or "kill a échoué").strip())
+        raise RuntimeError((completed.stderr or completed.stdout or t("err_what_failed", what="kill")).strip())
     if which("pkexec") is None:
-        err = (completed.stderr or completed.stdout or "kill a échoué").strip()
+        err = (completed.stderr or completed.stdout or t("err_what_failed", what="kill")).strip()
         raise RuntimeError(err)
     completed = run(
         ["pkexec", "kill", f"-{int(signum)}", str(int(pid))],
@@ -243,13 +252,13 @@ def kill_process(pid: int, signum: int) -> None:
         timeout=30,
     )
     if completed.returncode != 0:
-        err = (completed.stderr or completed.stdout or "kill a échoué").strip()
+        err = (completed.stderr or completed.stdout or t("err_what_failed", what="kill")).strip()
         raise RuntimeError(err)
 
 
 def renice_process(pid: int, nice: int) -> None:
     if int(pid) <= 1:
-        raise RuntimeError("PID invalide")
+        raise RuntimeError(t("proc_err_pid"))
     completed = run(
         ["env", "LC_ALL=C", "renice", "-n", str(int(nice)), "-p", str(int(pid))],
         check=False,
@@ -260,9 +269,9 @@ def renice_process(pid: int, nice: int) -> None:
     if completed.returncode == 0:
         return
     if not _needs_root(completed):
-        raise RuntimeError((completed.stderr or completed.stdout or "renice a échoué").strip())
+        raise RuntimeError((completed.stderr or completed.stdout or t("err_what_failed", what="renice")).strip())
     if which("pkexec") is None:
-        err = (completed.stderr or completed.stdout or "renice a échoué").strip()
+        err = (completed.stderr or completed.stdout or t("err_what_failed", what="renice")).strip()
         raise RuntimeError(err)
     completed = run(
         ["pkexec", "renice", "-n", str(int(nice)), "-p", str(int(pid))],
@@ -272,6 +281,6 @@ def renice_process(pid: int, nice: int) -> None:
         timeout=30,
     )
     if completed.returncode != 0:
-        err = (completed.stderr or completed.stdout or "renice a échoué").strip()
+        err = (completed.stderr or completed.stdout or t("err_what_failed", what="renice")).strip()
         raise RuntimeError(err)
 

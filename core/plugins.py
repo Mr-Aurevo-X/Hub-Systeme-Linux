@@ -9,6 +9,8 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from core.i18n import t
+
 _ALLOWED_SUFFIXES = {".sh", ".py"}
 
 
@@ -25,33 +27,33 @@ def plugins_dir() -> Path:
 
 def _safe_plugin_path(name: str) -> Path:
     if not name or name.startswith(".") or "/" in name or "\\" in name or name in {".", ".."}:
-        raise PluginError("Nom de plugin invalide")
+        raise PluginError(t("plugin_err_name"))
     folder = plugins_dir().resolve()
     path = folder / name
     if path.is_symlink():
-        raise PluginError("Les liens symboliques sont refusés")
+        raise PluginError(t("plugin_err_symlink"))
     try:
         resolved = path.resolve(strict=True)
     except OSError as exc:
-        raise PluginError(f"Plugin introuvable: {name}") from exc
+        raise PluginError(t("plugin_err_missing", name=name)) from exc
     try:
         resolved.relative_to(folder)
     except ValueError as exc:
-        raise PluginError("Plugin hors répertoire autorisé") from exc
+        raise PluginError(t("plugin_err_outside")) from exc
     if not resolved.is_file() or resolved.is_symlink():
-        raise PluginError(f"Plugin introuvable: {name}")
+        raise PluginError(t("plugin_err_missing", name=name))
     if resolved.suffix not in _ALLOWED_SUFFIXES:
-        raise PluginError("Seuls les scripts .sh et .py sont autorisés")
+        raise PluginError(t("plugin_err_type"))
     try:
         st = resolved.stat()
     except OSError as exc:
         raise PluginError(str(exc)) from exc
     if st.st_uid != os.getuid():
-        raise PluginError("Le script doit appartenir à l'utilisateur courant")
+        raise PluginError(t("plugin_err_owner"))
     if st.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
-        raise PluginError("Script accessible en écriture par d'autres utilisateurs")
+        raise PluginError(t("plugin_err_writable"))
     if st.st_mode & (stat.S_ISUID | stat.S_ISGID):
-        raise PluginError("Script setuid/setgid refusé")
+        raise PluginError(t("plugin_err_setuid"))
     return resolved
 
 
@@ -89,7 +91,7 @@ def run_plugin(name: str, *, timeout: float = 120.0) -> dict[str, Any]:
             cwd=str(plugins_dir()),
         )
     except subprocess.TimeoutExpired as exc:
-        raise PluginError("Délai dépassé") from exc
+        raise PluginError(t("err_timeout")) from exc
     except OSError as exc:
         raise PluginError(str(exc)) from exc
     return {

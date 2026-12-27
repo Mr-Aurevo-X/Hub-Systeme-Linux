@@ -406,15 +406,15 @@ def update(win: Any, metrics: dict[str, Any]) -> None:
     win._core_bars.set_values(list(cpu.get("percent_per_core") or []))
 
     win._ram_used_row.set_value(
-        f"{ram.get('used_gib', 0):.2f} / {ram.get('total_gib', 0):.2f} Go"
+        f"{ram.get('used_gib', 0):.2f} / {ram.get('total_gib', 0):.2f} {i18n.t('unit_gb')}"
     )
-    win._ram_free_row.set_value(f"{ram.get('free_gib', 0):.2f} Go")
+    win._ram_free_row.set_value(f"{ram.get('free_gib', 0):.2f} {i18n.t('unit_gb')}")
     win._swap_row.set_value(
-        f"{ram.get('swap_used_gib', 0):.2f} / {ram.get('swap_total_gib', 0):.2f} Go "
+        f"{ram.get('swap_used_gib', 0):.2f} / {ram.get('swap_total_gib', 0):.2f} {i18n.t('unit_gb')} "
         f"({ram.get('swap_percent', 0):.0f}%)"
     )
     win._disk_io_row.set_value(
-        f"↓ {disks.get('io_read_mibs', 0):.2f} Mo/s  ↑ {disks.get('io_write_mibs', 0):.2f} Mo/s"
+        f"↓ {disks.get('io_read_mibs', 0):.2f} {i18n.t('unit_mbs')}  ↑ {disks.get('io_write_mibs', 0):.2f} {i18n.t('unit_mbs')}"
     )
 
     disk_items: list[tuple[str, str]] = []
@@ -422,14 +422,18 @@ def update(win: Any, metrics: dict[str, Any]) -> None:
         disk_items.append(
             (
                 f"{part.get('mountpoint')} ({part.get('device')})",
-                f"{part.get('free_gib', 0):.1f} Go libres / {part.get('total_gib', 0):.1f} Go "
-                f"({part.get('percent', 0):.0f}%)",
+                i18n.t(
+                    "dash_disk_free",
+                    free=part.get('free_gib', 0),
+                    total=part.get('total_gib', 0),
+                    percent=part.get('percent', 0),
+                ),
             )
         )
     _update_metric_list(win, win._disk_list, win._disk_rows, disk_items)
 
-    win._net_down_row.set_value(f"{net.get('download_mibs', 0):.2f} Mo/s")
-    win._net_up_row.set_value(f"{net.get('upload_mibs', 0):.2f} Mo/s")
+    win._net_down_row.set_value(f"{net.get('download_mibs', 0):.2f} {i18n.t('unit_mbs')}")
+    win._net_up_row.set_value(f"{net.get('upload_mibs', 0):.2f} {i18n.t('unit_mbs')}")
 
     iface_items: list[tuple[str, str]] = []
     for iface in net.get("interfaces") or []:
@@ -529,7 +533,7 @@ def update(win: Any, metrics: dict[str, Any]) -> None:
         win._gpu_name_row.set_value(f"{dev.get('vendor')} — {dev.get('name')}")
         win._gpu_busy_row.set_value(f"{dev.get('busy_percent', 0):.0f} %")
         temp = dev.get("temperature_c")
-        mem = f"{dev.get('mem_used_mib', 0):.0f} / {dev.get('mem_total_mib', 0):.0f} Mio"
+        mem = f"{dev.get('mem_used_mib', 0):.0f} / {dev.get('mem_total_mib', 0):.0f} {i18n.t('unit_mib')}"
         if temp is not None:
             mem = f"{mem} · {temp:.0f} °C"
         win._gpu_mem_row.set_value(mem)

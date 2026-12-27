@@ -9,6 +9,8 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from core.i18n import t
+
 _PATH_RE = re.compile(r"^[/a-zA-Z0-9._\-]+$")
 
 
@@ -23,17 +25,17 @@ def _run(cmd: list[str], *, timeout: float = 60.0) -> subprocess.CompletedProces
 def validate_scan_path(path: str) -> Path:
     text = (path or "").strip() or "/"
     if not _PATH_RE.fullmatch(text):
-        raise DiskUsageError("Chemin invalide")
+        raise DiskUsageError(t("disk_err_path_invalid"))
     resolved = Path(text).resolve()
     if not resolved.exists():
-        raise DiskUsageError("Chemin introuvable")
+        raise DiskUsageError(t("disk_err_path_missing"))
     return resolved
 
 
 def scan_top(path: str = "/", *, limit: int = 15, timeout: float = 45.0) -> list[dict[str, Any]]:
     root = validate_scan_path(path)
     if not shutil.which("du"):
-        raise DiskUsageError("du introuvable")
+        raise DiskUsageError(t("err_cmd_not_found", name="du"))
     cmd = ["du", "-x", "-B1", "--max-depth=1", str(root)]
     try:
         completed = _run(cmd, timeout=timeout)

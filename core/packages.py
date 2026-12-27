@@ -11,6 +11,7 @@ from typing import Any
 
 from core import host
 from core import updater
+from core.i18n import t
 
 PKG_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9+._/:@-]*$")
 
@@ -298,7 +299,7 @@ def list_orphans() -> list[dict[str, Any]]:
 def _validate_pkg_id(pkg_id: str) -> str:
     cleaned = pkg_id.strip()
     if not cleaned or not PKG_NAME_RE.match(cleaned):
-        raise PackageError(f"Identifiant de paquet invalide: {pkg_id}")
+        raise PackageError(t("pkg_err_id", pkg=pkg_id))
     return cleaned
 
 
@@ -309,45 +310,45 @@ def uninstall_package(manager: str, pkg_id: str) -> dict[str, Any]:
 
     if manager_clean == "apt":
         if shutil.which("apt-get") is None:
-            raise PackageError("apt-get introuvable")
+            raise PackageError(t("err_cmd_not_found", name="apt-get"))
         if shutil.which("pkexec") is None:
-            raise PackageError("pkexec introuvable")
+            raise PackageError(t("err_cmd_not_found", name="pkexec"))
         cmd = ["pkexec", "apt-get", "remove", "-y", ident]
     elif manager_clean == "dnf":
         if shutil.which("dnf") is None:
-            raise PackageError("dnf introuvable")
+            raise PackageError(t("err_cmd_not_found", name="dnf"))
         if shutil.which("pkexec") is None:
-            raise PackageError("pkexec introuvable")
+            raise PackageError(t("err_cmd_not_found", name="pkexec"))
         cmd = ["pkexec", "dnf", "remove", "-y", ident]
     elif manager_clean == "pacman":
         if shutil.which("pacman") is None:
-            raise PackageError("pacman introuvable")
+            raise PackageError(t("err_cmd_not_found", name="pacman"))
         if shutil.which("pkexec") is None:
-            raise PackageError("pkexec introuvable")
+            raise PackageError(t("err_cmd_not_found", name="pkexec"))
         cmd = ["pkexec", "pacman", "-R", "--noconfirm", ident]
     elif manager_clean == "flatpak":
         if shutil.which("flatpak") is None:
-            raise PackageError("flatpak introuvable")
+            raise PackageError(t("err_cmd_not_found", name="flatpak"))
         cmd = ["flatpak", "uninstall", "-y", ident]
     elif manager_clean == "snap":
         if shutil.which("snap") is None:
-            raise PackageError("snap introuvable")
+            raise PackageError(t("err_cmd_not_found", name="snap"))
         if shutil.which("pkexec") is None:
-            raise PackageError("pkexec introuvable")
+            raise PackageError(t("err_cmd_not_found", name="pkexec"))
         cmd = ["pkexec", "snap", "remove", ident]
     else:
-        raise PackageError(f"Gestionnaire inconnu: {manager}")
+        raise PackageError(t("pkg_err_manager", manager=manager))
 
     try:
         completed = _run(cmd, timeout=600.0)
     except subprocess.TimeoutExpired as exc:
-        raise PackageError(f"Délai dépassé lors de la désinstallation de {ident}") from exc
+        raise PackageError(t("pkg_err_uninstall_timeout", pkg=ident)) from exc
     except OSError as exc:
-        raise PackageError(f"Échec d'exécution: {exc}") from exc
+        raise PackageError(t("exec_err_run", detail=exc)) from exc
 
     if completed.returncode != 0:
         err = (completed.stderr or completed.stdout or "").strip()
-        raise PackageError(err or f"Désinstallation échouée ({completed.returncode})")
+        raise PackageError(err or t("pkg_err_uninstall", code=completed.returncode))
 
     return {
         "ok": True,
@@ -428,27 +429,27 @@ def apply_updates() -> dict[str, Any]:
         completed = _run(["pkexec", "apt-get", "upgrade", "-y"], timeout=3600.0)
         logs.append(completed.stdout or completed.stderr or "apt done")
         if completed.returncode != 0:
-            raise PackageError((completed.stderr or "apt upgrade a échoué").strip())
+            raise PackageError((completed.stderr or t("err_what_failed", what="apt upgrade")).strip())
     if avail.get("dnf") and shutil.which("pkexec"):
         completed = _run(["pkexec", "dnf", "upgrade", "-y"], timeout=3600.0)
         logs.append(completed.stdout or completed.stderr or "dnf done")
         if completed.returncode != 0:
-            raise PackageError((completed.stderr or "dnf upgrade a échoué").strip())
+            raise PackageError((completed.stderr or t("err_what_failed", what="dnf upgrade")).strip())
     if avail.get("pacman") and shutil.which("pkexec"):
         completed = _run(["pkexec", "pacman", "-Syu", "--noconfirm"], timeout=3600.0)
         logs.append(completed.stdout or completed.stderr or "pacman done")
         if completed.returncode != 0:
-            raise PackageError((completed.stderr or "pacman -Syu a échoué").strip())
+            raise PackageError((completed.stderr or t("err_what_failed", what="pacman -Syu")).strip())
     if avail.get("flatpak"):
         completed = _run(["flatpak", "update", "-y"], timeout=3600.0)
         logs.append(completed.stdout or completed.stderr or "flatpak done")
         if completed.returncode not in (0, 1):
-            raise PackageError((completed.stderr or "flatpak update a échoué").strip())
+            raise PackageError((completed.stderr or t("err_what_failed", what="flatpak update")).strip())
     if avail.get("snap") and shutil.which("pkexec"):
         completed = _run(["pkexec", "snap", "refresh"], timeout=3600.0)
         logs.append(completed.stdout or completed.stderr or "snap done")
         if completed.returncode != 0:
-            raise PackageError((completed.stderr or "snap refresh a échoué").strip())
+            raise PackageError((completed.stderr or t("err_what_failed", what="snap refresh")).strip())
     return {"ok": True, "logs": "\n".join(logs)}
 
 
@@ -456,14 +457,14 @@ def flatpak_permissions(app_id: str) -> dict[str, Any]:
     """Return a summary of flatpak overrides / permissions for an app."""
     ident = _validate_pkg_id(app_id)
     if shutil.which("flatpak") is None:
-        raise PackageError("flatpak introuvable")
+        raise PackageError(t("err_cmd_not_found", name="flatpak"))
     completed = _run(["flatpak", "info", "--show-permissions", ident], timeout=30.0)
     if completed.returncode != 0:
         # Fallback: plain info
         completed = _run(["flatpak", "info", ident], timeout=30.0)
     text = (completed.stdout or completed.stderr or "").strip()
     if completed.returncode != 0 and not text:
-        raise PackageError(f"Impossible de lire les permissions de {ident}")
+        raise PackageError(t("pkg_err_permissions", pkg=ident))
     return {"id": ident, "text": text}
 
 
@@ -500,7 +501,7 @@ def _pkg_lock_preamble() -> str:
             'rm -f "$DONE"',
             'exec 9>"$LOCK"',
             "if ! flock -n 9; then",
-            '  echo "Déjà une opération paquets en cours. Fermez l’autre terminal."',
+            f"  echo {updater._shell_quote(t('pkg_sh_locked'))}",
             "  exit 0",
             "fi",
             """trap 'touch "$DONE"' EXIT""",
@@ -518,22 +519,22 @@ def _write_package_script(name: str, body: str) -> Path:
 
 def write_check_updates_script() -> Path:
     """Host terminal script: live check (no capture). ``set -u``, not ``set -e``."""
-    body = _pkg_lock_preamble() + r"""echo "=========================================="
-echo " Hub Système — vérification paquets"
+    body = _pkg_lock_preamble() + rf"""echo "=========================================="
+echo " Hub Système — {t('pkg_sh_check_title')}"
 echo "=========================================="
-echo "Sortie live (pkexec peut demander le mot de passe)."
+echo "{t('pkg_sh_live')}"
 echo
 
 if command -v pacman >/dev/null 2>&1; then
   # Jamais de synchro seule de la base (mise à jour partielle Arch) : checkupdates
   # synchronise une copie temporaire de la base, sans root.
   if command -v checkupdates >/dev/null 2>&1; then
-    echo "==> pacman : paquets à mettre à jour (checkupdates)"
-    checkupdates || echo "(aucun, ou erreur)"
+    echo "{t('pkg_sh_pacman_checkupdates')}"
+    checkupdates || echo "{t('pkg_sh_none')}"
   else
-    echo "==> pacman : paquets à mettre à jour (pacman -Qu, base locale)"
-    echo "    (installez pacman-contrib pour une vérification à jour via checkupdates)"
-    pacman -Qu || echo "(aucun, ou erreur)"
+    echo "{t('pkg_sh_pacman_local')}"
+    echo "    {t('pkg_sh_pacman_contrib')}"
+    pacman -Qu || echo "{t('pkg_sh_none')}"
   fi
   echo
 fi
@@ -541,9 +542,9 @@ fi
 if command -v apt-get >/dev/null 2>&1; then
   echo "==> APT : apt-get update"
   if command -v pkexec >/dev/null 2>&1; then
-    pkexec apt-get update || echo "(apt-get update a échoué)"
+    pkexec apt-get update || echo "(apt-get update {t('pkg_sh_failed')})"
   else
-    echo "pkexec introuvable — skip apt-get update"
+    echo "pkexec {t('pkg_sh_not_found')} — skip apt-get update"
   fi
   echo "==> APT : apt list --upgradable"
   apt list --upgradable 2>/dev/null || true
@@ -558,35 +559,35 @@ fi
 
 if command -v flatpak >/dev/null 2>&1; then
   echo "==> Flatpak : remote-ls --updates"
-  flatpak remote-ls --updates || echo "(aucun, ou erreur)"
+  flatpak remote-ls --updates || echo "{t('pkg_sh_none')}"
   echo
 fi
 
 if command -v snap >/dev/null 2>&1; then
   echo "==> Snap : snap refresh --list"
-  snap refresh --list || echo "(aucun, ou erreur)"
+  snap refresh --list || echo "{t('pkg_sh_none')}"
   echo
 fi
 
-echo "Vérification terminée."
+echo "{t('pkg_sh_check_done')}"
 """
     return _write_package_script("run-pkg-check.sh", body)
 
 
 def write_apply_updates_script() -> Path:
     """Host terminal script: live upgrade. ``set -u``, not ``set -e``."""
-    body = _pkg_lock_preamble() + r"""echo "=========================================="
-echo " Hub Système — mise à jour paquets"
+    body = _pkg_lock_preamble() + rf"""echo "=========================================="
+echo " Hub Système — {t('pkg_sh_apply_title')}"
 echo "=========================================="
-echo "Sortie live (pkexec peut demander le mot de passe)."
+echo "{t('pkg_sh_live')}"
 echo
 
 if command -v pacman >/dev/null 2>&1; then
   echo "==> pacman : pkexec pacman -Syu --noconfirm"
   if command -v pkexec >/dev/null 2>&1; then
-    pkexec pacman -Syu --noconfirm || echo "(pacman -Syu a échoué)"
+    pkexec pacman -Syu --noconfirm || echo "(pacman -Syu {t('pkg_sh_failed')})"
   else
-    echo "pkexec introuvable — skip pacman"
+    echo "pkexec {t('pkg_sh_not_found')} — skip pacman"
   fi
   echo
 fi
@@ -594,9 +595,9 @@ fi
 if command -v apt-get >/dev/null 2>&1; then
   echo "==> APT : pkexec apt-get upgrade -y"
   if command -v pkexec >/dev/null 2>&1; then
-    pkexec apt-get upgrade -y || echo "(apt-get upgrade a échoué)"
+    pkexec apt-get upgrade -y || echo "(apt-get upgrade {t('pkg_sh_failed')})"
   else
-    echo "pkexec introuvable — skip APT"
+    echo "pkexec {t('pkg_sh_not_found')} — skip APT"
   fi
   echo
 fi
@@ -604,30 +605,30 @@ fi
 if command -v dnf >/dev/null 2>&1; then
   echo "==> DNF : pkexec dnf upgrade -y"
   if command -v pkexec >/dev/null 2>&1; then
-    pkexec dnf upgrade -y || echo "(dnf upgrade a échoué)"
+    pkexec dnf upgrade -y || echo "(dnf upgrade {t('pkg_sh_failed')})"
   else
-    echo "pkexec introuvable — skip DNF"
+    echo "pkexec {t('pkg_sh_not_found')} — skip DNF"
   fi
   echo
 fi
 
 if command -v flatpak >/dev/null 2>&1; then
   echo "==> Flatpak : flatpak update -y"
-  flatpak update -y || echo "(flatpak update a échoué)"
+  flatpak update -y || echo "(flatpak update {t('pkg_sh_failed')})"
   echo
 fi
 
 if command -v snap >/dev/null 2>&1; then
   echo "==> Snap : pkexec snap refresh"
   if command -v pkexec >/dev/null 2>&1; then
-    pkexec snap refresh || echo "(snap refresh a échoué)"
+    pkexec snap refresh || echo "(snap refresh {t('pkg_sh_failed')})"
   else
-    echo "pkexec introuvable — skip Snap"
+    echo "pkexec {t('pkg_sh_not_found')} — skip Snap"
   fi
   echo
 fi
 
-echo "Mises à jour paquets terminées."
+echo "{t('pkg_sh_apply_done')}"
 """
     return _write_package_script("run-pkg-apply.sh", body)
 

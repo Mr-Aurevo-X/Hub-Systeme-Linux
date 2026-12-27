@@ -1,6 +1,6 @@
 # Conditions d'utilisation — Hub Système
 
-Éditeur : Mr-Aurevo-X  
+Éditeur : Mr-Aurevo  
 Produit : **Hub Système**  
 Licence : GNU GPL-3.0-or-later
 

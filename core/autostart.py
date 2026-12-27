@@ -11,6 +11,8 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from core.i18n import t
+
 UNIT_RE = re.compile(r"^[A-Za-z0-9@_.\\][A-Za-z0-9@_.\\-]*$")
 
 
@@ -60,15 +62,15 @@ def list_desktop_entries() -> list[dict[str, Any]]:
 
 def set_desktop_enabled(filename: str, enabled: bool) -> None:
     if "/" in filename or ".." in filename or not filename.endswith(".desktop"):
-        raise AutostartError("Nom de fichier invalide")
+        raise AutostartError(t("err_desktop_filename"))
     path = _autostart_dir() / filename
     if not path.exists() or not path.is_file():
-        raise AutostartError(f"Fichier introuvable: {filename}")
+        raise AutostartError(t("err_file_not_found", name=filename))
     parser = configparser.ConfigParser(interpolation=None)
     parser.optionxform = str  # type: ignore[misc, assignment]
     parser.read(path, encoding="utf-8")
     if "Desktop Entry" not in parser:
-        raise AutostartError("Fichier .desktop invalide")
+        raise AutostartError(t("err_desktop_invalid"))
     parser["Desktop Entry"]["X-GNOME-Autostart-enabled"] = "true" if enabled else "false"
     parser["Desktop Entry"]["Hidden"] = "false" if enabled else "true"
     with path.open("w", encoding="utf-8") as handle:
@@ -109,7 +111,7 @@ def list_user_services() -> list[dict[str, Any]]:
 def toggle_user_service(unit: str, enable: bool) -> None:
     base = unit.removesuffix(".service")
     if not UNIT_RE.match(base):
-        raise AutostartError("Nom d'unité invalide")
+        raise AutostartError(t("err_unit_name"))
     full = f"{base}.service"
     action = "enable" if enable else "disable"
     try:
@@ -123,7 +125,7 @@ def toggle_user_service(unit: str, enable: bool) -> None:
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise AutostartError(str(exc)) from exc
     if completed.returncode != 0:
-        raise AutostartError((completed.stderr or completed.stdout or "échec").strip())
+        raise AutostartError((completed.stderr or completed.stdout or t("err_failed")).strip())
 
 
 def list_all() -> list[dict[str, Any]]:

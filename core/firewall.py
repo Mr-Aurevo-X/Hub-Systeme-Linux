@@ -8,15 +8,9 @@ import shutil
 import subprocess
 from typing import Any, Literal
 
-Backend = Literal["ufw", "firewalld", "none"]
+from core.i18n import t
 
-_MISSING_UFW = (
-    "UFW n'est pas installé sur l'hôte (sudo apt install ufw). "
-    "Le binaire se trouve généralement dans /usr/sbin/ufw."
-)
-_MISSING_ANY = (
-    "Aucun pare-feu géré (installez ufw ou firewalld)."
-)
+Backend = Literal["ufw", "firewalld", "none"]
 
 
 class FirewallError(Exception):
@@ -106,7 +100,7 @@ def _systemd_ufw_active() -> bool | None:
 def _run_ufw_status(*, privileged: bool) -> tuple[str, int]:
     if privileged:
         if shutil.which("pkexec") is None:
-            raise FirewallError("pkexec introuvable")
+            raise FirewallError(t("err_cmd_not_found", name="pkexec"))
         cmd = ["pkexec", "env", "LC_ALL=C", "LANG=C", "ufw", "status", "verbose"]
     else:
         cmd = ["env", "LC_ALL=C", "LANG=C", "ufw", "status", "verbose"]
@@ -146,14 +140,14 @@ def _firewalld_status(*, privileged: bool) -> dict[str, Any]:
             "active": False,
             "raw": "",
             "rules": [],
-            "message": "firewall-cmd introuvable",
+            "message": t("err_cmd_not_found", name="firewall-cmd"),
             "needs_elevation": False,
             "backend": "firewalld",
         }
     cmd_base = ["firewall-cmd"]
     if privileged:
         if shutil.which("pkexec") is None:
-            raise FirewallError("pkexec introuvable")
+            raise FirewallError(t("err_cmd_not_found", name="pkexec"))
         cmd_base = ["pkexec", "firewall-cmd"]
     try:
         state = subprocess.run(
@@ -209,7 +203,7 @@ def _firewalld_status(*, privileged: bool) -> dict[str, Any]:
         "active": active,
         "raw": raw,
         "rules": rules[:80],
-        "message": "firewalld exige les droits admin" if needs_elevation else "",
+        "message": t("fw_firewalld_needs_admin") if needs_elevation else "",
         "needs_elevation": needs_elevation,
         "backend": "firewalld",
     }
@@ -225,7 +219,7 @@ def status(*, privileged: bool = False) -> dict[str, Any]:
             "active": False,
             "raw": "",
             "rules": [],
-            "message": _MISSING_ANY,
+            "message": t("fw_err_none"),
             "needs_elevation": False,
             "backend": "none",
         }
@@ -246,7 +240,7 @@ def status(*, privileged: bool = False) -> dict[str, Any]:
             needs_elevation = True
             raw = ""
             if not privileged:
-                message = "UFW exige les droits admin pour lister les règles"
+                message = t("fw_ufw_needs_admin")
     except (OSError, subprocess.TimeoutExpired) as exc:
         message = str(exc)
 
@@ -258,7 +252,7 @@ def status(*, privileged: bool = False) -> dict[str, Any]:
                 active = parsed
             needs_elevation = False
             if _needs_root(raw):
-                message = "Impossible de lire UFW même avec élévation"
+                message = t("fw_err_read")
             else:
                 message = ""
         except FirewallError as exc:
@@ -269,11 +263,11 @@ def status(*, privileged: bool = False) -> dict[str, Any]:
     if active is None:
         active = False
         if not message:
-            message = "Impossible de déterminer l'état UFW"
+            message = t("fw_err_state")
 
     rules = _extract_rules(raw) if raw and not _needs_root(raw) else []
     if needs_elevation and not rules and not message:
-        message = "UFW exige les droits admin pour lister les règles"
+        message = t("fw_ufw_needs_admin")
 
     return {
         "available": True,
@@ -290,7 +284,7 @@ def set_enabled(enabled: bool) -> None:
     backend = detect_backend()
     if backend == "firewalld":
         if shutil.which("pkexec") is None:
-            raise FirewallError("pkexec introuvable")
+            raise FirewallError(t("err_cmd_not_found", name="pkexec"))
         action = "--set-default-zone=public" if enabled else None
         # Start/stop firewalld service
         unit_action = "start" if enabled else "stop"
@@ -303,7 +297,7 @@ def set_enabled(enabled: bool) -> None:
         )
         if completed.returncode != 0:
             raise FirewallError(
-                (completed.stderr or completed.stdout or "échec firewalld").strip()
+                (completed.stderr or completed.stdout or t("fw_err_firewalld")).strip()
             )
         if enabled and action:
             subprocess.run(
@@ -315,13 +309,13 @@ def set_enabled(enabled: bool) -> None:
             )
         return
     if backend != "ufw":
-        raise FirewallError(_MISSING_ANY)
+        raise FirewallError(t("fw_err_none"))
     if shutil.which("pkexec") is None:
-        raise FirewallError("pkexec introuvable")
+        raise FirewallError(t("err_cmd_not_found", name="pkexec"))
     cmd = ["pkexec", "ufw", "--force", "enable"] if enabled else ["pkexec", "ufw", "disable"]
     try:
         completed = subprocess.run(cmd, check=False, capture_output=True, text=True, timeout=60)
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise FirewallError(str(exc)) from exc
     if completed.returncode != 0:
-        raise FirewallError((completed.stderr or completed.stdout or "échec ufw").strip())
+        raise FirewallError((completed.stderr or completed.stdout or t("fw_err_ufw")).strip())

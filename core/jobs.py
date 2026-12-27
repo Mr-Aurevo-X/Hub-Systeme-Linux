@@ -7,6 +7,7 @@ import subprocess
 from pathlib import Path
 
 from core import host, updater
+from core.i18n import t
 
 
 class JobError(Exception):
@@ -18,11 +19,11 @@ def validate_script(script: Path) -> Path:
     resolved = script.expanduser().resolve()
     root = updater.updates_dir().resolve()
     if resolved.parent != root:
-        raise JobError("Script hors du dossier updates")
+        raise JobError(t("job_err_outside"))
     if resolved.suffix != ".sh" or not resolved.name.endswith(".sh"):
-        raise JobError("Script invalide")
+        raise JobError(t("job_err_invalid"))
     if not resolved.is_file():
-        raise JobError("Script introuvable")
+        raise JobError(t("job_err_missing"))
     return resolved
 
 
@@ -51,5 +52,5 @@ def spawn(script: Path) -> subprocess.Popen[str]:
             cwd=str(host.host_cwd()),
         )
     except OSError as exc:
-        raise JobError(f"Impossible de lancer le script: {exc}") from exc
+        raise JobError(t("job_err_start", detail=exc)) from exc
     return proc

@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from core import host, settings as app_settings
+from core.i18n import t
 
 MAX_MACHINES = 12
 PROBES = ("tcp:22", "tcp:3389", "tcp:445", "icmp")
@@ -44,9 +45,9 @@ def fleet_path() -> Path:
 def validate_name(name: str) -> str:
     text = " ".join((name or "").split())
     if not text or len(text) > 80:
-        raise FleetError("Nom invalide")
+        raise FleetError(t("fleet_err_name"))
     if any(ch in text for ch in ";`$|<>(){}\\"):
-        raise FleetError("Nom : caractères interdits")
+        raise FleetError(t("fleet_err_name_chars"))
     return text
 
 
@@ -55,47 +56,47 @@ def validate_os_name(os_name: str) -> str:
     if not text:
         return "—"
     if len(text) > 40 or any(ch in text for ch in ";`$|<>(){}\\"):
-        raise FleetError("OS déclaré invalide")
+        raise FleetError(t("fleet_err_os"))
     return text
 
 
 def validate_note(note: str) -> str:
     text = (note or "").strip()
     if len(text) > 200:
-        raise FleetError("Note trop longue")
+        raise FleetError(t("fleet_err_note_long"))
     if any(ch in text for ch in ";`$|<>"):
-        raise FleetError("Note : caractères interdits")
+        raise FleetError(t("fleet_err_note_chars"))
     return text
 
 
 def validate_address(address: str) -> str:
     text = (address or "").strip()
     if not text:
-        raise FleetError("Adresse vide")
+        raise FleetError(t("fleet_err_address_empty"))
     if _UNSAFE.search(text):
-        raise FleetError("Adresse : caractères interdits")
+        raise FleetError(t("fleet_err_address_chars"))
     try:
         return str(ipaddress.ip_address(text))
     except ValueError:
         pass
     if _HOSTNAME.fullmatch(text):
         return text
-    raise FleetError("Adresse : IP ou nom d’hôte LAN uniquement")
+    raise FleetError(t("fleet_err_address_lan"))
 
 
 def validate_probe(probe: str) -> str:
     text = (probe or "").strip().lower()
     if text not in PROBES:
-        raise FleetError("Sonde inconnue")
+        raise FleetError(t("fleet_err_probe"))
     return text
 
 
 def validate_location(location: str) -> str:
     text = " ".join((location or "").split())
     if len(text) > 80:
-        raise FleetError("Emplacement trop long")
+        raise FleetError(t("fleet_err_location_long"))
     if any(ch in text for ch in ";`$|<>{}"):
-        raise FleetError("Emplacement : caractères interdits")
+        raise FleetError(t("fleet_err_location_chars"))
     return text
 
 
@@ -109,11 +110,11 @@ def validate_tags(raw: str | list[str]) -> list[str]:
         if not part:
             continue
         if len(part) > 32 or any(ch in part for ch in ";`$|<>{}\\"):
-            raise FleetError("Tag invalide")
+            raise FleetError(t("fleet_err_tag"))
         if part in out:
             continue
         if len(out) >= 8:
-            raise FleetError("Trop de tags (max 8)")
+            raise FleetError(t("fleet_err_tags_max"))
         out.append(part)
     return out
 
@@ -207,7 +208,7 @@ def upsert_machine(store: dict[str, Any], machine: dict[str, Any]) -> dict[str, 
             machines[idx] = {**existing, **row}
             return {"version": 2, "machines": machines}
     if len(machines) >= MAX_MACHINES:
-        raise FleetError(f"Parc limité à {MAX_MACHINES} machines")
+        raise FleetError(t("fleet_err_limit", max=MAX_MACHINES))
     machines.append(row)
     return {"version": 2, "machines": machines}
 
@@ -216,7 +217,7 @@ def delete_machine(store: dict[str, Any], machine_id: str) -> dict[str, Any]:
     machines = list(store.get("machines") or [])
     kept = [item for item in machines if item.get("id") != machine_id]
     if len(kept) == len(machines):
-        raise FleetError("Machine introuvable")
+        raise FleetError(t("fleet_err_missing"))
     return {"version": 2, "machines": kept}
 
 
@@ -323,9 +324,9 @@ def probe_machine(
     if _icmp_denied(str(icmp.get("error") or "")):
         fallback = tcp(address, 22, timeout=timeout)
         fallback["fallback"] = True
-        denied = str(icmp.get("error") or "ping interdit")
+        denied = str(icmp.get("error") or t("fleet_err_ping_denied"))
         extra = str(fallback.get("error") or "")
-        fallback["error"] = f"ICMP indisponible ({denied}); repli TCP 22" + (f" ({extra})" if extra else "")
+        fallback["error"] = t("fleet_err_icmp", detail=denied) + (f" ({extra})" if extra else "")
         return fallback
     return icmp
 
@@ -390,9 +391,9 @@ def import_store_from_json(text: str) -> dict[str, Any]:
     try:
         parsed = json.loads(text)
     except json.JSONDecodeError as exc:
-        raise FleetError("JSON invalide") from exc
+        raise FleetError(t("fleet_err_json")) from exc
     if not isinstance(parsed, dict):
-        raise FleetError("Format parc invalide")
+        raise FleetError(t("fleet_err_format"))
     machines: list[dict[str, Any]] = []
     for item in parsed.get("machines") or []:
         if not isinstance(item, dict):
@@ -404,7 +405,7 @@ def import_store_from_json(text: str) -> dict[str, Any]:
         if len(machines) >= MAX_MACHINES:
             break
     if not machines:
-        raise FleetError("Aucune machine valide dans le fichier")
+        raise FleetError(t("fleet_err_no_valid"))
     return {"version": 2, "machines": machines}
 
 

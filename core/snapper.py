@@ -8,6 +8,7 @@ import shutil
 from typing import Any
 
 from core import executil
+from core.i18n import t
 
 _CONFIG_RE = re.compile(r"^[A-Za-z0-9_@.-]+$")
 _NUM_RE = re.compile(r"^\d+$")
@@ -15,9 +16,6 @@ _NUM_RE = re.compile(r"^\d+$")
 
 class SnapperError(Exception):
     """Raised when a Snapper operation fails."""
-
-
-_MISSING = "Snapper n'est pas installé (sudo pacman -S snapper)."
 
 
 def is_available() -> bool:
@@ -42,9 +40,9 @@ def status() -> dict[str, Any]:
         "needs_elevation": True,
     }
     if not available:
-        info["message"] = _MISSING
+        info["message"] = t("snapper_err_missing")
         return info
-    info["message"] = "Snapper est installé. Les clichés nécessitent les droits admin."
+    info["message"] = t("snapper_ready")
     try:
         info["configs"] = list_configs(privileged=False)
     except SnapperError:
@@ -55,20 +53,20 @@ def status() -> dict[str, Any]:
 def _validate_config(name: str) -> str:
     clean = name.strip()
     if not clean or not _CONFIG_RE.match(clean):
-        raise SnapperError(f"Config Snapper invalide: {name}")
+        raise SnapperError(t("snapper_err_config", name=name))
     return clean
 
 
 def _validate_number(num: str | int) -> str:
     text = str(num).strip()
     if not _NUM_RE.match(text):
-        raise SnapperError(f"Numéro de cliché invalide: {num}")
+        raise SnapperError(t("snapper_err_number", number=num))
     return text
 
 
 def list_configs(*, privileged: bool = False) -> list[str]:
     if not is_available():
-        raise SnapperError(_MISSING)
+        raise SnapperError(t("snapper_err_missing"))
     cmd = ["snapper", "list-configs"]
     if privileged:
         completed = executil.run_pkexec(cmd, timeout=60.0)
@@ -78,8 +76,8 @@ def list_configs(*, privileged: bool = False) -> list[str]:
         err = (completed.stderr or completed.stdout or "").strip()
         if not privileged and err:
             # Often needs root — caller may retry privileged
-            raise SnapperError(err or "list-configs a échoué")
-        raise SnapperError(err or "list-configs a échoué")
+            raise SnapperError(err or t("err_what_failed", what="list-configs"))
+        raise SnapperError(err or t("err_what_failed", what="list-configs"))
     configs: list[str] = []
     for line in (completed.stdout or "").splitlines():
         line = line.strip()
@@ -147,7 +145,7 @@ def parse_list_output(text: str) -> list[dict[str, Any]]:
 
 def list_snapshots(config: str = "root", *, privileged: bool = True) -> list[dict[str, Any]]:
     if not is_available():
-        raise SnapperError(_MISSING)
+        raise SnapperError(t("snapper_err_missing"))
     cfg = _validate_config(config)
     args = ["snapper", "-c", cfg, "list"]
     try:
@@ -159,18 +157,18 @@ def list_snapshots(config: str = "root", *, privileged: bool = True) -> list[dic
         raise SnapperError(str(exc)) from exc
     if completed.returncode != 0:
         err = (completed.stderr or completed.stdout or "").strip()
-        raise SnapperError(err or "snapper list a échoué")
+        raise SnapperError(err or t("err_what_failed", what="snapper list"))
     return parse_list_output(completed.stdout or "")
 
 
 def create_snapshot(config: str = "root", *, description: str = "Hub Système") -> dict[str, Any]:
     if not is_available():
-        raise SnapperError(_MISSING)
+        raise SnapperError(t("snapper_err_missing"))
     cfg = _validate_config(config)
     desc = (description or "Hub Système").strip()[:120] or "Hub Système"
     # Restrict description to safe printable chars
     if not re.match(r"^[\w .@_+/:#-]+$", desc, re.UNICODE):
-        raise SnapperError("Description de cliché invalide")
+        raise SnapperError(t("snapper_err_description"))
     args = ["snapper", "-c", cfg, "create", "--description", desc]
     try:
         completed = executil.run_pkexec(args, timeout=300.0)
@@ -182,7 +180,7 @@ def create_snapshot(config: str = "root", *, description: str = "Hub Système") 
 
 def delete_snapshot(config: str, number: str | int) -> dict[str, Any]:
     if not is_available():
-        raise SnapperError(_MISSING)
+        raise SnapperError(t("snapper_err_missing"))
     cfg = _validate_config(config)
     num = _validate_number(number)
     args = ["snapper", "-c", cfg, "delete", num]
@@ -197,7 +195,7 @@ def delete_snapshot(config: str, number: str | int) -> dict[str, Any]:
 def rollback_snapshot(config: str, number: str | int) -> dict[str, Any]:
     """Best-effort rollback via snapper undochange / rollback (Btrfs)."""
     if not is_available():
-        raise SnapperError(_MISSING)
+        raise SnapperError(t("snapper_err_missing"))
     cfg = _validate_config(config)
     num = _validate_number(number)
     # Prefer `snapper rollback` when available (openSUSE / some setups)
@@ -223,5 +221,5 @@ def rollback_snapshot(config: str, number: str | int) -> dict[str, Any]:
             # pkexec: authentication cancelled / not authorized. Never fall
             # through to a different (undochange) operation the user did not
             # authorize.
-            raise SnapperError(last or "Autorisation administrateur refusée")
-    raise SnapperError(last or "snapper rollback a échoué")
+            raise SnapperError(last or t("snapper_err_denied"))
+    raise SnapperError(last or t("err_what_failed", what="snapper rollback"))

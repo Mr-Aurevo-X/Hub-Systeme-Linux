@@ -642,12 +642,12 @@ def _cmdline(pid: int) -> str:
 def process_details(pid: int) -> dict[str, Any]:
     base = Path(f"/proc/{pid}")
     if not base.exists():
-        return {"error": f"Processus {pid} introuvable"}
+        return {"error": "process_not_found"}
     try:
         stat = (base / "stat").read_text(encoding="utf-8", errors="replace")
         status = (base / "status").read_text(encoding="utf-8", errors="replace")
     except OSError:
-        return {"error": f"Processus {pid} introuvable"}
+        return {"error": "process_not_found"}
     rpar = stat.rfind(")")
     name = stat[stat.find("(") + 1 : rpar] if rpar > 0 else "?"
     rest = stat[rpar + 2 :].split() if rpar > 0 else []
@@ -761,7 +761,7 @@ def main(argv: list[str]) -> int:
     elif mode == "tree":
         json.dump(process_tree(int(argv[2])), sys.stdout, ensure_ascii=False)
     else:
-        json.dump({"error": f"mode inconnu: {mode}"}, sys.stdout)
+        json.dump({"error": f"unknown mode: {mode}"}, sys.stdout)
         return 1
     sys.stdout.write("\n")
     return 0

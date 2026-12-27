@@ -159,7 +159,12 @@ def render(win: Any, sheet: dict[str, Any]) -> None:
     win._machine_cpu.set_subtitle(f"{cpu.get('model') or '—'} · {cores}")
     ram = sheet.get("ram") or {}
     win._machine_ram.set_subtitle(
-        f"{ram.get('used_gib', 0)} / {ram.get('total_gib', 0)} Gio ({ram.get('percent', 0)}%)"
+        i18n.t(
+            "machine_ram_line",
+            used=ram.get('used_gib', 0),
+            total=ram.get('total_gib', 0),
+            percent=ram.get('percent', 0),
+        )
     )
     gpu = sheet.get("gpu") or {}
     devices = gpu.get("devices") or []
@@ -172,8 +177,13 @@ def render(win: Any, sheet: dict[str, Any]) -> None:
     storage_items = [
         (
             str(part.get("mountpoint") or "?"),
-            f"{part.get('used_gib', 0)} / {part.get('total_gib', 0)} Gio "
-            f"({part.get('percent', 0)}% · {part.get('free_gib', 0)} libre)",
+            i18n.t(
+                "machine_storage_line",
+                used=part.get('used_gib', 0),
+                total=part.get('total_gib', 0),
+                percent=part.get('percent', 0),
+                free=part.get('free_gib', 0),
+            ),
         )
         for part in sheet.get("storage") or []
     ]

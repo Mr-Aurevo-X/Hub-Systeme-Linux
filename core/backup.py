@@ -10,17 +10,12 @@ from pathlib import Path
 from typing import Any, Literal
 
 from core import snapper as snapper_mod
+from core.i18n import t
 
 Backend = Literal["timeshift", "snapper", "none"]
 
 _SNAP_NAME_RE = re.compile(r"^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}$")
-_MISSING_TIMESHIFT = (
-    "Timeshift n'est pas installé sur l'hôte (sudo apt install timeshift)."
-)
 SNAPSHOT_COMMENT_DEFAULT = "Hub Système"
-_TIMESHIFT_DELETE_UNSUPPORTED = (
-    "Suppression Timeshift non supportée depuis Hub Système (utilisez Timeshift)."
-)
 
 
 def sanitize_snapshot_comment(comments: str | None) -> str:
@@ -109,9 +104,7 @@ def status() -> dict[str, Any]:
         "configs": [],
     }
     if backend == "none":
-        info["message"] = (
-            "Aucun backend de clichés (installez timeshift ou snapper)."
-        )
+        info["message"] = t("backup_none_install")
         return info
     if backend == "snapper":
         st = snapper_mod.status()
@@ -127,7 +120,7 @@ def status() -> dict[str, Any]:
         return info
     # timeshift
     info["path"] = shutil.which("timeshift")
-    info["message"] = "Timeshift est installé. Les clichés nécessitent les droits admin."
+    info["message"] = t("backup_timeshift_ready")
     info["needs_elevation"] = True
     return info
 
@@ -150,12 +143,12 @@ def list_snapshots(
         return items
     if be == "timeshift":
         return _list_timeshift(privileged=privileged)
-    raise BackupError("Aucun backend de clichés disponible")
+    raise BackupError(t("backup_err_no_backend"))
 
 
 def _list_timeshift(*, privileged: bool = False) -> list[dict[str, Any]]:
     if not timeshift_available():
-        raise BackupError(_MISSING_TIMESHIFT)
+        raise BackupError(t("backup_err_no_timeshift"))
 
     cmd = ["timeshift", "--list"]
     if privileged:
@@ -163,19 +156,16 @@ def _list_timeshift(*, privileged: bool = False) -> list[dict[str, Any]]:
     try:
         completed = _run(cmd, timeout=180.0)
     except subprocess.TimeoutExpired as exc:
-        raise BackupError("Délai dépassé lors de la liste Timeshift") from exc
+        raise BackupError(t("backup_err_list_timeout")) from exc
     except OSError as exc:
-        raise BackupError(f"Impossible d'exécuter timeshift: {exc}") from exc
+        raise BackupError(t("backup_err_timeshift_run", detail=exc)) from exc
 
     raw = (completed.stdout or "") + "\n" + (completed.stderr or "")
     if completed.returncode != 0 or _needs_root(raw):
         err = (completed.stderr or completed.stdout or "").strip()
         if not privileged and (_needs_root(raw) or completed.returncode != 0):
-            raise BackupError(
-                "Timeshift exige les droits administrateur pour lister les clichés. "
-                "Utilisez « Charger les clichés (admin) »."
-            )
-        raise BackupError(err or "Échec de timeshift --list")
+            raise BackupError(t("backup_err_list_admin"))
+        raise BackupError(err or t("backup_err_list_failed"))
 
     snapshots: list[dict[str, Any]] = []
     for line in (completed.stdout or "").splitlines():
@@ -223,11 +213,11 @@ def create_snapshot(
         except snapper_mod.SnapperError as exc:
             raise BackupError(str(exc)) from exc
     if be != "timeshift":
-        raise BackupError("Aucun backend de clichés disponible")
+        raise BackupError(t("backup_err_no_backend"))
     if not timeshift_available():
-        raise BackupError(_MISSING_TIMESHIFT)
+        raise BackupError(t("backup_err_no_timeshift"))
     if shutil.which("pkexec") is None:
-        raise BackupError("pkexec introuvable (installez policykit)")
+        raise BackupError(t("err_pkexec_policykit"))
 
     comment = sanitize_snapshot_comment(comments)
 
@@ -235,13 +225,13 @@ def create_snapshot(
     try:
         completed = _run(cmd, timeout=3600.0)
     except subprocess.TimeoutExpired as exc:
-        raise BackupError("Délai dépassé lors de la création du cliché") from exc
+        raise BackupError(t("backup_err_create_timeout")) from exc
     except OSError as exc:
-        raise BackupError(f"Échec d'exécution Timeshift: {exc}") from exc
+        raise BackupError(t("backup_err_timeshift_exec", detail=exc)) from exc
 
     if completed.returncode != 0:
         err = (completed.stderr or completed.stdout or "").strip()
-        raise BackupError(err or f"timeshift --create a échoué ({completed.returncode})")
+        raise BackupError(err or t("err_what_failed_code", what="timeshift --create", code=completed.returncode))
 
     return {
         "ok": True,
@@ -264,26 +254,26 @@ def restore_snapshot(
         except snapper_mod.SnapperError as exc:
             raise BackupError(str(exc)) from exc
     if be != "timeshift":
-        raise BackupError("Aucun backend de clichés disponible")
+        raise BackupError(t("backup_err_no_backend"))
     if not timeshift_available():
-        raise BackupError(_MISSING_TIMESHIFT)
+        raise BackupError(t("backup_err_no_timeshift"))
     if shutil.which("pkexec") is None:
-        raise BackupError("pkexec introuvable (installez policykit)")
+        raise BackupError(t("err_pkexec_policykit"))
     snap = (name or "").strip()
     if not _SNAP_NAME_RE.fullmatch(snap):
-        raise BackupError("Nom de cliché invalide")
+        raise BackupError(t("backup_err_name"))
 
     cmd = ["pkexec", "timeshift", "--restore", "--snapshot", snap, "--yes"]
     try:
         completed = _run(cmd, timeout=3600.0)
     except subprocess.TimeoutExpired as exc:
-        raise BackupError("Délai dépassé lors de la restauration Timeshift") from exc
+        raise BackupError(t("backup_err_restore_timeout")) from exc
     except OSError as exc:
-        raise BackupError(f"Échec d'exécution Timeshift: {exc}") from exc
+        raise BackupError(t("backup_err_timeshift_exec", detail=exc)) from exc
 
     if completed.returncode != 0:
         err = (completed.stderr or completed.stdout or "").strip()
-        raise BackupError(err or f"timeshift --restore a échoué ({completed.returncode})")
+        raise BackupError(err or t("err_what_failed_code", what="timeshift --restore", code=completed.returncode))
 
     return {
         "ok": True,
@@ -305,13 +295,13 @@ def delete_snapshot(
             return snapper_mod.delete_snapshot(config, name)
         except snapper_mod.SnapperError as exc:
             raise BackupError(str(exc)) from exc
-    raise BackupError(_TIMESHIFT_DELETE_UNSUPPORTED)
+    raise BackupError(t("backup_err_delete_timeshift"))
 
 
 def open_btrfs_assistant() -> None:
     cmd = snapper_mod.btrfs_assistant_cmd()
     if not cmd:
-        raise BackupError("Btrfs Assistant introuvable")
+        raise BackupError(t("backup_err_btrfs_assistant"))
     try:
         subprocess.Popen([cmd], start_new_session=True)  # noqa: S603
     except OSError as exc:

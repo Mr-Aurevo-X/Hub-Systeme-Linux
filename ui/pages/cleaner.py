@@ -87,14 +87,14 @@ def refresh(win: Any, *, show_spinner: bool = False) -> None:
             row.set_title(item["label"])
             paths = ", ".join(item.get("paths") or []) or "—"
             root_tag = " · root" if item.get("requires_root") else ""
-            row.set_subtitle(f"{item.get('size_mib', 0):.2f} Mio · {paths}{root_tag}")
+            row.set_subtitle(i18n.t("clean_row", size=item.get('size_mib', 0), paths=paths, tag=root_tag))
             check = Gtk.CheckButton()
             check.set_active(item.get("size_mib", 0) > 0)
             check.set_valign(Gtk.Align.CENTER)
             row.add_prefix(check)
             win._cleaner_checks[item["id"]] = check
             win._cleaner_list.append(row)
-        win._cleaner_total.set_text(i18n.t("reclaimable", size=f"{total:.2f} Mio"))
+        win._cleaner_total.set_text(i18n.t("reclaimable", size=f"{total:.2f} {i18n.t('unit_mib')}"))
 
     run_in_thread(work, done)
 

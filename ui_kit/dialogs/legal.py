@@ -17,9 +17,9 @@ def present(parent: Gtk.Window, lang: str | None = None) -> Gtk.Window:
         parent,
         t("legal", code),
         [
-            ("rgpd", t("tab_rgpd", code), chrome_config.LEGAL_RGPD),
-            ("cgu", t("tab_cgu", code), chrome_config.LEGAL_CGU),
-            ("licenses", t("tab_licenses", code), chrome_config.LEGAL_LICENSES),
+            ("rgpd", t("tab_rgpd", code), chrome_config.legal_text("rgpd", code)),
+            ("cgu", t("tab_cgu", code), chrome_config.legal_text("cgu", code)),
+            ("licenses", t("tab_licenses", code), chrome_config.legal_text("licenses", code)),
             ("donate", t("tab_donate", code), donate_dialog.build_panel(code)),
         ],
     )

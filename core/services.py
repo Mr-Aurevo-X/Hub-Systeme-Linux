@@ -8,6 +8,8 @@ import shutil
 import subprocess
 from typing import Any
 
+from core.i18n import t
+
 UNIT_NAME_RE = re.compile(r"^[A-Za-z0-9@_.\\][A-Za-z0-9@_.\\-]*$")
 ALLOWED_ACTIONS = frozenset({"start", "stop", "restart", "enable", "disable", "status"})
 
@@ -33,7 +35,7 @@ def validate_unit_name(name: str) -> str:
     else:
         base = cleaned
     if not base or not UNIT_NAME_RE.match(base):
-        raise ServiceError(f"Nom d'unité invalide: {name}")
+        raise ServiceError(t("err_unit_name_value", name=name))
     return f"{base}.service"
 
 
@@ -101,7 +103,7 @@ def list_services() -> list[dict[str, Any]]:
             timeout=45.0,
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
-        raise ServiceError(f"Impossible de lister les services: {exc}") from exc
+        raise ServiceError(t("svc_err_list", detail=exc)) from exc
 
     services: list[dict[str, Any]] = []
     seen: set[str] = set()
@@ -157,11 +159,11 @@ def toggle_service(name: str, action: str) -> dict[str, Any]:
 
     action_clean = action.strip().lower()
     if action_clean not in ALLOWED_ACTIONS:
-        raise ServiceError(f"Action non autorisée: {action}")
+        raise ServiceError(t("svc_err_action", action=action))
 
     unit = validate_unit_name(name)
     if shutil.which("systemctl") is None:
-        raise ServiceError("systemctl introuvable")
+        raise ServiceError(t("err_cmd_not_found", name="systemctl"))
 
     try:
         completed = executil.run_pkexec(["systemctl", action_clean, unit], timeout=120.0)

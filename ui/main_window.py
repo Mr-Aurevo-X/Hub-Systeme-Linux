@@ -824,8 +824,13 @@ class MainWindow(Adw.ApplicationWindow):
             pid = int(item["pid"])
             title = f"{item['name']}  ·  PID {pid}"
             subtitle = (
-                f"CPU {item['cpu']:.1f}%  ·  RAM {item['ram_mib']:.1f} Mio  ·  "
-                f"{item['user']}  ·  {item['status']}"
+                i18n.t(
+                    "process_cpu_ram_line",
+                    cpu=item['cpu'],
+                    ram=item['ram_mib'],
+                    user=item['user'],
+                    status=item['status'],
+                )
             )
             row = self._process_rows.get(pid)
             if row is None:
@@ -1361,7 +1366,7 @@ class MainWindow(Adw.ApplicationWindow):
 
     def _confirm_apply_updates(self) -> None:
         labels = packages.host_manager_labels()
-        managers = ", ".join(labels) if labels else "aucun"
+        managers = ", ".join(labels) if labels else i18n.t("process_none")
         extra = (
             i18n.t("pkg_apply_snapshot")
             if backup.is_available()
@@ -1396,7 +1401,7 @@ class MainWindow(Adw.ApplicationWindow):
         show_toast(self._toast_overlay, i18n.t("pkg_snapshot_creating"), timeout=5)
 
         def work() -> dict[str, Any]:
-            return backup.create_snapshot("Hub Système: avant MAJ paquets")
+            return backup.create_snapshot(i18n.t("pkg_snapshot_comment"))
 
         def done(result: Any, error: BaseException | None) -> None:
             self._pkg_terminal_open = False
@@ -2022,7 +2027,7 @@ class MainWindow(Adw.ApplicationWindow):
                 show_toast(self._toast_overlay, str(error))
                 self._refresh_network()
                 return
-            show_toast(self._toast_overlay, f"Wi-Fi {'activé' if enabled else 'désactivé'}")
+            show_toast(self._toast_overlay, i18n.t("wifi_enabled" if enabled else "wifi_disabled"))
             self._refresh_network()
 
         run_in_thread(work, done)
@@ -2042,7 +2047,7 @@ class MainWindow(Adw.ApplicationWindow):
                 show_toast(self._toast_overlay, str(error))
                 self._refresh_network()
                 return
-            show_toast(self._toast_overlay, f"Bluetooth {'activé' if powered else 'désactivé'}")
+            show_toast(self._toast_overlay, i18n.t("bt_enabled" if powered else "bt_disabled"))
             self._refresh_network()
 
         run_in_thread(work, done)
@@ -2060,7 +2065,7 @@ class MainWindow(Adw.ApplicationWindow):
         def done(result: Any, error: BaseException | None) -> None:
             self._network_spinner.set_visible(False)
             if error is not None:
-                show_toast(self._toast_overlay, f"Réseau: {error}")
+                show_toast(self._toast_overlay, i18n.t("net_error", detail=error))
                 return
             wifi, bt = result
             self._wifi_switch_guard = True
@@ -2437,16 +2442,16 @@ class MainWindow(Adw.ApplicationWindow):
     def _set_firewall(self, enabled: bool) -> None:
         confirm_dialog(
             self,
-            f"{'Activer' if enabled else 'Désactiver'} UFW ?",
-            "Cette action utilise pkexec et demande des droits administrateur.",
-            confirm_label="Confirmer",
+            i18n.t("fw_enable_title" if enabled else "fw_disable_title"),
+            i18n.t("fw_confirm_body"),
+            confirm_label=i18n.t("confirm"),
             destructive=not enabled,
             on_confirm=lambda: self._do_set_firewall(enabled),
         )
 
     def _do_set_firewall(self, enabled: bool) -> None:
         self._set_busy(True)
-        show_toast(self._toast_overlay, "Modification du pare-feu…", timeout=3)
+        show_toast(self._toast_overlay, i18n.t("fw_changing"), timeout=3)
 
         def work() -> None:
             firewall.set_enabled(enabled)
@@ -2456,7 +2461,7 @@ class MainWindow(Adw.ApplicationWindow):
             if error is not None:
                 show_toast(self._toast_overlay, str(error))
                 return
-            show_toast(self._toast_overlay, f"UFW {'activé' if enabled else 'désactivé'}")
+            show_toast(self._toast_overlay, i18n.t("fw_enabled" if enabled else "fw_disabled"))
             self._refresh_security()
 
         run_in_thread(work, done)
@@ -2464,9 +2469,9 @@ class MainWindow(Adw.ApplicationWindow):
     def _lock_user(self, username: str, lock: bool) -> None:
         confirm_dialog(
             self,
-            f"{'Verrouiller' if lock else 'Déverrouiller'} {username} ?",
-            "Action privilégiée via pkexec usermod.",
-            confirm_label="Confirmer",
+            i18n.t("user_lock_title" if lock else "user_unlock_title", name=username),
+            i18n.t("user_lock_body"),
+            confirm_label=i18n.t("confirm"),
             destructive=lock,
             on_confirm=lambda: self._do_lock_user(username, lock),
         )
@@ -2484,7 +2489,7 @@ class MainWindow(Adw.ApplicationWindow):
                 return
             show_toast(
                 self._toast_overlay,
-                f"Utilisateur {username} {'verrouillé' if lock else 'déverrouillé'}",
+                i18n.t("user_locked" if lock else "user_unlocked", name=username),
             )
             self._refresh_security()
 
@@ -2501,7 +2506,7 @@ class MainWindow(Adw.ApplicationWindow):
             if error is not None:
                 show_toast(self._toast_overlay, str(error))
                 return
-            show_toast(self._toast_overlay, f"Governor: {name}")
+            show_toast(self._toast_overlay, i18n.t("power_governor_set", name=name))
             self._refresh_security()
 
         run_in_thread(work, done)
@@ -2517,7 +2522,7 @@ class MainWindow(Adw.ApplicationWindow):
             if error is not None:
                 show_toast(self._toast_overlay, str(error))
                 return
-            show_toast(self._toast_overlay, f"Profil: {name}")
+            show_toast(self._toast_overlay, i18n.t("power_profile_named", name=name))
             self._refresh_security()
 
         run_in_thread(work, done)
@@ -2528,7 +2533,7 @@ class MainWindow(Adw.ApplicationWindow):
         if privileged:
             show_toast(
                 self._toast_overlay,
-                "Lecture UFW (demande de mot de passe admin)…",
+                i18n.t("fw_reading_admin"),
                 timeout=4,
             )
 
@@ -2538,7 +2543,7 @@ class MainWindow(Adw.ApplicationWindow):
         def done(result: Any, error: BaseException | None) -> None:
             self._security_spinner.set_visible(False)
             if error is not None:
-                show_toast(self._toast_overlay, f"Sécurité: {error}")
+                show_toast(self._toast_overlay, i18n.t("security_error", detail=error))
                 return
             fw, user_list, gov = result
             active = i18n.t("fw_active") if fw.get("active") else i18n.t("fw_inactive")
@@ -2555,9 +2560,9 @@ class MainWindow(Adw.ApplicationWindow):
                 self._fw_rules_list.append(Adw.ActionRow(title=str(rule)[:120]))
             if not (fw.get("rules") or []):
                 hint = (
-                    "Cliquez « Charger les règles (admin) » pour afficher le détail UFW"
+                    i18n.t("fw_rules_hint")
                     if fw.get("needs_elevation")
-                    else (msg or "Aucune règle affichée")
+                    else (msg or i18n.t("fw_no_rules"))
                 )
                 self._fw_rules_list.append(Adw.ActionRow(title=hint[:120]))
 
@@ -2569,12 +2574,12 @@ class MainWindow(Adw.ApplicationWindow):
                     f"uid {user.get('uid')} · {user.get('home')} · {user.get('shell')}"
                 )
                 name = str(user.get("name"))
-                lock_btn = Gtk.Button(label="Verrouiller")
+                lock_btn = Gtk.Button(label=i18n.t("user_lock"))
                 lock_btn.add_css_class("destructive-action")
                 lock_btn.set_valign(Gtk.Align.CENTER)
                 lock_btn.set_sensitive(self._busy_ops == 0)
                 lock_btn.connect("clicked", lambda *_a, n=name: self._lock_user(n, True))
-                unlock_btn = Gtk.Button(label="Déverrouiller")
+                unlock_btn = Gtk.Button(label=i18n.t("user_unlock"))
                 unlock_btn.set_valign(Gtk.Align.CENTER)
                 unlock_btn.set_sensitive(self._busy_ops == 0)
                 unlock_btn.connect("clicked", lambda *_a, n=name: self._lock_user(n, False))
@@ -2597,7 +2602,7 @@ class MainWindow(Adw.ApplicationWindow):
                 btn.connect("clicked", lambda *_a, n=str(name): self._apply_governor(n))
                 self._power_buttons.append(btn)
             for name in gov.get("power_profiles") or []:
-                btn = Gtk.Button(label=f"Profil: {name}")
+                btn = Gtk.Button(label=i18n.t("power_profile_named", name=name))
                 btn.add_css_class("suggested-action")
                 btn.set_sensitive(self._busy_ops == 0)
                 btn.connect("clicked", lambda *_a, n=str(name): self._apply_power_profile(n))

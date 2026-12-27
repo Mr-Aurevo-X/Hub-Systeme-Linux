@@ -9,6 +9,8 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from core.i18n import t
+
 _BYTES_PER_MIB = 1024**2
 
 
@@ -67,43 +69,43 @@ def _browser_cache_paths() -> list[tuple[str, Path]]:
 
 TARGET_DEFS: dict[str, dict[str, Any]] = {
     "apt_cache": {
-        "label": "Cache APT",
+        "label_key": "clean_apt_cache",
         "paths": [Path("/var/cache/apt/archives")],
         "requires_root": True,
         "method": "apt_clean",
     },
     "logs": {
-        "label": "Journaux /var/log + vacuum journal",
+        "label_key": "clean_logs",
         "paths": [Path("/var/log")],
         "requires_root": True,
         "method": "trim_logs",
     },
     "journal_vacuum": {
-        "label": "Vacuum journald (7 jours)",
+        "label_key": "clean_journal",
         "paths": [Path("/var/log/journal")],
         "requires_root": True,
         "method": "journal_vacuum",
     },
     "user_cache": {
-        "label": "Cache utilisateur (~/.cache)",
+        "label_key": "clean_user_cache",
         "paths": [],  # filled dynamically
         "requires_root": False,
         "method": "rm_tree_contents",
     },
     "thumbnails": {
-        "label": "Miniatures (~/.cache/thumbnails)",
+        "label_key": "clean_thumbnails",
         "paths": [],
         "requires_root": False,
         "method": "rm_tree_contents_thumbnails",
     },
     "user_tmp": {
-        "label": "Fichiers temporaires utilisateur (/tmp)",
+        "label_key": "clean_user_tmp",
         "paths": [Path("/tmp")],
         "requires_root": False,
         "method": "rm_user_tmp_files",
     },
     "browser_caches": {
-        "label": "Caches navigateurs",
+        "label_key": "clean_browsers",
         "paths": [],
         "requires_root": False,
         "method": "rm_trees",
@@ -161,7 +163,7 @@ def scan() -> list[dict[str, Any]]:
         results.append(
             {
                 "id": key,
-                "label": meta["label"],
+                "label": t(meta["label_key"]),
                 "paths": [str(p) for p in paths],
                 "size_bytes": size,
                 "size_mib": _human_mib(size),
@@ -174,7 +176,7 @@ def scan() -> list[dict[str, Any]]:
 
 def _run_pkexec(args: list[str], *, timeout: float = 300.0) -> None:
     if shutil.which("pkexec") is None:
-        raise CleanerError("pkexec introuvable (installez policykit)")
+        raise CleanerError(t("err_pkexec_policykit"))
     try:
         completed = subprocess.run(
             ["pkexec", *args],
@@ -184,12 +186,12 @@ def _run_pkexec(args: list[str], *, timeout: float = 300.0) -> None:
             timeout=timeout,
         )
     except subprocess.TimeoutExpired as exc:
-        raise CleanerError("Délai dépassé lors du nettoyage privilégié") from exc
+        raise CleanerError(t("clean_err_timeout")) from exc
     except OSError as exc:
-        raise CleanerError(f"Échec pkexec: {exc}") from exc
+        raise CleanerError(t("clean_err_pkexec", detail=exc)) from exc
     if completed.returncode != 0:
         err = (completed.stderr or completed.stdout or "").strip()
-        raise CleanerError(err or f"Commande privilégiée échouée ({completed.returncode})")
+        raise CleanerError(err or t("clean_err_command", code=completed.returncode))
 
 
 def _rm_tree_contents(path: Path) -> int:
@@ -254,9 +256,9 @@ def _rm_user_tmp_files(tmp_root: Path) -> int:
 def clean(targets: list[str]) -> dict[str, Any]:
     """Clean selected whitelist targets. Never accepts arbitrary paths."""
     known = set(TARGET_DEFS)
-    selected = [t for t in targets if t in known]
+    selected = [item for item in targets if item in known]
     if not selected:
-        raise CleanerError("Aucune cible de nettoyage valide")
+        raise CleanerError(t("clean_err_no_target"))
 
     paths_map = _whitelist_paths()
     details: list[dict[str, Any]] = []
@@ -293,18 +295,18 @@ def clean(targets: list[str]) -> dict[str, Any]:
         elif method == "rm_tree_contents":
             for path in allowed:
                 if not _is_under_whitelist(path, [_home() / ".cache"]):
-                    raise CleanerError(f"Chemin hors liste blanche: {path}")
+                    raise CleanerError(t("clean_err_path", path=path))
                 total_freed += _rm_tree_contents(path)
         elif method == "rm_tree_contents_thumbnails":
             thumb_root = _home() / ".cache" / "thumbnails"
             for path in allowed:
                 if not _is_under_whitelist(path, [thumb_root]):
-                    raise CleanerError(f"Chemin hors liste blanche: {path}")
+                    raise CleanerError(t("clean_err_path", path=path))
                 total_freed += _rm_tree_contents(path)
         elif method == "rm_user_tmp_files":
             for path in allowed:
                 if path.resolve() != Path("/tmp").resolve():
-                    raise CleanerError(f"Chemin hors liste blanche: {path}")
+                    raise CleanerError(t("clean_err_path", path=path))
                 total_freed += _rm_user_tmp_files(path)
         elif method == "rm_trees":
             home = _home()
@@ -317,7 +319,7 @@ def clean(targets: list[str]) -> dict[str, Any]:
             ]
             for path in allowed:
                 if not _is_under_whitelist(path, browser_roots):
-                    raise CleanerError(f"Chemin hors liste blanche: {path}")
+                    raise CleanerError(t("clean_err_path", path=path))
                 try:
                     size = _dir_size(path)
                     if path.is_dir():
@@ -326,9 +328,9 @@ def clean(targets: list[str]) -> dict[str, Any]:
                         path.unlink()
                     total_freed += size
                 except OSError as exc:
-                    raise CleanerError(f"Échec suppression {path}: {exc}") from exc
+                    raise CleanerError(t("clean_err_delete", path=path, detail=exc)) from exc
         else:
-            raise CleanerError(f"Méthode inconnue: {method}")
+            raise CleanerError(t("clean_err_method", method=method))
 
         after_paths = paths_map.get(target_id, [])
         if target_id == "user_tmp":
@@ -341,7 +343,7 @@ def clean(targets: list[str]) -> dict[str, Any]:
         details.append(
             {
                 "id": target_id,
-                "label": meta["label"],
+                "label": t(meta["label_key"]),
                 "freed_bytes": freed,
                 "freed_mib": _human_mib(freed),
             }

@@ -10,6 +10,7 @@ import subprocess
 from typing import Any
 
 from core import executil
+from core.i18n import t
 
 SESSION_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]*$")
 
@@ -21,7 +22,7 @@ class SessionError(Exception):
 def validate_session_id(value: str) -> str:
     cleaned = (value or "").strip()
     if not cleaned or not SESSION_ID_RE.fullmatch(cleaned):
-        raise SessionError("Identifiant de session invalide")
+        raise SessionError(t("sessions_err_id"))
     return cleaned
 
 
@@ -41,7 +42,7 @@ def is_current_session(session_id: str) -> bool:
 def terminate_session(session_id: str) -> None:
     sid = validate_session_id(session_id)
     if shutil.which("loginctl") is None:
-        raise SessionError("loginctl introuvable")
+        raise SessionError(t("err_cmd_not_found", name="loginctl"))
     try:
         completed = executil.run_pkexec(["loginctl", "terminate-session", sid], timeout=60.0)
         executil.check_ok(completed, what="loginctl terminate-session")

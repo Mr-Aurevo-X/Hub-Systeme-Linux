@@ -10,6 +10,8 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from core.i18n import t
+
 ALLOWED_GOVERNORS = frozenset(
     {"performance", "powersave", "schedutil", "ondemand", "conservative", "userspace"}
 )
@@ -74,9 +76,9 @@ def list_governors() -> dict[str, Any]:
 def set_governor(name: str) -> None:
     clean = name.strip().lower()
     if clean not in ALLOWED_GOVERNORS:
-        raise PowerError(f"Governor invalide: {name}")
+        raise PowerError(t("power_err_governor", name=name))
     if shutil.which("pkexec") is None:
-        raise PowerError("pkexec introuvable")
+        raise PowerError(t("err_cmd_not_found", name="pkexec"))
     # Validated whitelist value only — argv pkexec + python3 (no bash -c).
     code = (
         "import pathlib,glob\n"
@@ -92,13 +94,13 @@ def set_governor(name: str) -> None:
         timeout=30,
     )
     if completed.returncode != 0:
-        raise PowerError((completed.stderr or completed.stdout or "échec governor").strip())
+        raise PowerError((completed.stderr or completed.stdout or t("power_err_governor_failed")).strip())
 
 
 def set_power_profile(name: str) -> None:
     clean = re_sub_profile(name)
     if shutil.which("powerprofilesctl") is None:
-        raise PowerError("powerprofilesctl introuvable")
+        raise PowerError(t("err_cmd_not_found", name="powerprofilesctl"))
     completed = subprocess.run(
         ["powerprofilesctl", "set", clean],
         check=False,
@@ -107,7 +109,7 @@ def set_power_profile(name: str) -> None:
         timeout=15,
     )
     if completed.returncode != 0:
-        raise PowerError((completed.stderr or completed.stdout or "échec profil").strip())
+        raise PowerError((completed.stderr or completed.stdout or t("power_err_profile_failed")).strip())
 
 
 def re_sub_profile(name: str) -> str:
@@ -115,5 +117,5 @@ def re_sub_profile(name: str) -> str:
 
     clean = name.strip().lower()
     if not re.match(r"^[a-z0-9_-]+$", clean):
-        raise PowerError("Profil invalide")
+        raise PowerError(t("power_err_profile"))
     return clean

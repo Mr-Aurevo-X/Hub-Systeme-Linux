@@ -8,6 +8,8 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from core.i18n import t
+
 PRIORITY_MAP = {
     "err": "0..3",
     "warning": "0..4",
@@ -75,10 +77,7 @@ def read_journal(
     """Return journal lines with optional priority filter and text search."""
     count = max(1, min(int(lines), 2000))
     if shutil.which("journalctl") is None:
-        raise LogsError(
-            "journalctl introuvable sur l'hôte. Installez systemd, ou relancez "
-            "Hub Système hors Flatpak (LANCER.sh)."
-        )
+        raise LogsError(t("logs_err_no_journalctl"))
 
     prio = PRIORITY_MAP.get(priority, PRIORITY_MAP["all"])
     base = [
@@ -94,11 +93,11 @@ def read_journal(
     attempts: list[tuple[str, list[str]]] = []
     if privileged:
         if shutil.which("pkexec") is None:
-            raise LogsError("pkexec introuvable (installez policykit)")
-        attempts.append(("système (admin)", ["pkexec", *base, "--system"]))
+            raise LogsError(t("err_pkexec_policykit"))
+        attempts.append(("logs_source_system_admin", ["pkexec", *base, "--system"]))
     else:
-        attempts.append(("système + utilisateur", list(base)))
-        attempts.append(("utilisateur", [*base, "--user"]))
+        attempts.append(("logs_source_system_user", list(base)))
+        attempts.append(("logs_source_user", [*base, "--user"]))
 
     text = ""
     source = ""
@@ -110,9 +109,9 @@ def read_journal(
         try:
             completed = _run_journalctl(cmd, timeout=timeout)
         except subprocess.TimeoutExpired as exc:
-            raise LogsError("Délai dépassé lors de la lecture du journal") from exc
+            raise LogsError(t("logs_err_timeout")) from exc
         except OSError as exc:
-            raise LogsError(f"Impossible de lire le journal: {exc}") from exc
+            raise LogsError(t("logs_err_read", detail=exc)) from exc
 
         stdout = completed.stdout or ""
         stderr = completed.stderr or ""
@@ -142,12 +141,9 @@ def read_journal(
                 "line_count": 0,
                 "source": "",
                 "needs_elevation": True,
-                "message": (
-                    "Accès au journal système refusé. Ajoutez votre utilisateur aux groupes "
-                    "adm et systemd-journal, ou cliquez « Journal système (admin) »."
-                ),
+                "message": t("logs_needs_admin"),
             }
-        raise LogsError(last_err or "journalctl n'a renvoyé aucune entrée")
+        raise LogsError(last_err or t("logs_err_no_entries"))
 
     needle = (grep or "").strip().lower()
     if needle:
@@ -155,10 +151,8 @@ def read_journal(
         text = "\n".join(filtered) + ("\n" if filtered else "")
 
     message = ""
-    if source == "utilisateur" or (needs_elevation and not privileged):
-        message = (
-            "Journal utilisateur uniquement (droits insuffisants pour le journal système)."
-        )
+    if source == "logs_source_user" or (needs_elevation and not privileged):
+        message = t("logs_user_only")
 
     return {
         "ok": True,
@@ -167,7 +161,7 @@ def read_journal(
         "grep": grep,
         "text": text.rstrip() + ("\n" if text else ""),
         "line_count": len([ln for ln in text.splitlines() if ln.strip()]),
-        "source": source,
+        "source": t(source),
         "needs_elevation": needs_elevation and not privileged,
         "message": message,
     }
@@ -178,17 +172,14 @@ def _validate_follow_grep(grep: str) -> str:
     if not cleaned:
         return ""
     if "\n" in cleaned or "\r" in cleaned or cleaned.startswith("-") or len(cleaned) > 200:
-        raise LogsError("Filtre journal invalide")
+        raise LogsError(t("logs_err_filter"))
     return cleaned
 
 
 def follow_argv(*, priority: str = "all", grep: str = "", privileged: bool = False) -> list[str]:
     """Argv for ``journalctl -f``. Never uses a shell."""
     if shutil.which("journalctl") is None:
-        raise LogsError(
-            "journalctl introuvable sur l'hôte. Installez systemd, ou relancez "
-            "Hub Système hors Flatpak (LANCER.sh)."
-        )
+        raise LogsError(t("logs_err_no_journalctl"))
     prio = PRIORITY_MAP.get(priority, PRIORITY_MAP["all"])
     argv = [
         "journalctl",
@@ -205,7 +196,7 @@ def follow_argv(*, priority: str = "all", grep: str = "", privileged: bool = Fal
         argv.extend(["--grep", needle])
     if privileged:
         if shutil.which("pkexec") is None:
-            raise LogsError("pkexec introuvable (installez policykit)")
+            raise LogsError(t("err_pkexec_policykit"))
         argv = ["pkexec", *argv, "--system"]
     return argv
 

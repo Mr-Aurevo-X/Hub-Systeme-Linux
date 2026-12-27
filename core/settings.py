@@ -9,6 +9,7 @@ from typing import Any
 
 from core import i18n
 from core.paths import config_dir, settings_path
+from core.i18n import t
 
 DEFAULTS: dict[str, Any] = {
     "language": "fr",
@@ -65,7 +66,7 @@ THRESHOLD_PROFILES: dict[str, dict[str, float]] = {
 def _normalize_log_preset(name: str, priority: str, grep: str) -> dict[str, str]:
     cleaned = str(name or "").strip()[:LOG_PRESET_NAME_MAX].strip()
     if not cleaned:
-        raise LogPresetError("Nom de preset invalide")
+        raise LogPresetError(t("logs_preset_invalid"))
     pri = str(priority or "all").strip()
     if pri not in LOG_PRESET_PRIORITIES:
         pri = "all"

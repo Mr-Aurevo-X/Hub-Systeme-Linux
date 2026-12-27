@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from core import host
+from core.i18n import t
 
 log = logging.getLogger("gest.updater")
 
@@ -104,25 +105,25 @@ def _require_allowed_url(url: str, *, kind: Literal["api", "download", "any"] = 
     """Reject anything that is not HTTPS GitHub (API, our repos, or release CDN)."""
     text = (url or "").strip()
     if not text:
-        raise UpdateError("URL vide")
+        raise UpdateError(t("upd_err_url_empty"))
     # Release URLs end up in copy-paste shell commands: no spaces, quotes,
     # `$`, `;`, backticks or path traversal.
     if not _SAFE_URL_RE.fullmatch(text) or ".." in text:
-        raise UpdateError("URL refusée (caractères non autorisés)")
+        raise UpdateError(t("upd_err_url_chars"))
     parsed = urllib.parse.urlparse(text)
     if parsed.scheme != "https":
-        raise UpdateError("URL non HTTPS refusée")
+        raise UpdateError(t("upd_err_url_https"))
     if parsed.username or parsed.password:
-        raise UpdateError("URL avec identifiants refusée")
+        raise UpdateError(t("upd_err_url_credentials"))
     host = (parsed.hostname or "").lower()
     if parsed.port not in (None, 443):
-        raise UpdateError("Port non autorisé")
+        raise UpdateError(t("upd_err_port"))
     path = parsed.path or "/"
 
     if kind in ("api", "any") and text in _ALLOWED_API_URLS:
         return text
     if kind == "api":
-        raise UpdateError("API de mise à jour non autorisée")
+        raise UpdateError(t("upd_err_api"))
 
     github_ok = host in {"github.com", "api.github.com"} and any(
         path.startswith(prefix) for prefix in _ALLOWED_GITHUB_PATH_PREFIXES
@@ -130,16 +131,16 @@ def _require_allowed_url(url: str, *, kind: Literal["api", "download", "any"] = 
     if kind == "download":
         if github_ok:
             return text
-        raise UpdateError(f"Hôte ou dépôt non autorisé : {host}{path}")
+        raise UpdateError(t("upd_err_host", target=f"{host}{path}"))
 
     if github_ok or host in _CDN_HOSTS:
         return text
-    raise UpdateError(f"Hôte ou dépôt non autorisé : {host}{path}")
+    raise UpdateError(t("upd_err_host", target=f"{host}{path}"))
 
 
 class _BlockHttpHandler(urllib.request.BaseHandler):
     def http_open(self, req: urllib.request.Request) -> Any:
-        raise urllib.error.URLError("HTTP clair interdit")
+        raise urllib.error.URLError(t("upd_err_http"))
 
 
 class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -276,7 +277,7 @@ def format_update_dialog_body(info: dict[str, Any]) -> str:
     current = str(info.get("current") or local_version())
     release_url = str(info.get("html_url") or PUBLIC_RELEASES)
     parts = [
-        f"Hub Système {latest} disponible (vous avez {current}).",
+        t("upd_available", latest=latest, current=current),
         "",
         f"Release : {release_url}",
     ]
@@ -315,10 +316,10 @@ def _http_json(url: str, timeout: float = 15.0) -> Any:
                 continue
             raise
         if len(raw) > _MAX_JSON_BYTES:
-            raise UpdateError("Réponse de mise à jour trop volumineuse")
+            raise UpdateError(t("upd_err_response_size"))
         return json.loads(raw.decode("utf-8"))
     if last_error is None:
-        raise UpdateError("Canal de mises à jour indisponible")
+        raise UpdateError(t("upd_err_channel"))
     raise last_error
 
 
@@ -388,7 +389,7 @@ def check_for_update(*, raise_on_error: bool = False) -> dict[str, Any] | None:
         except UpdateError:
             if raise_on_error:
                 raise
-            log.info("update check skipped (url refusée, channel=%s)", channel)
+            log.info("update check skipped (URL refused, channel=%s)", channel)
             return None
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError, ValueError) as exc:
             log.info("update check skipped (%s, channel=%s)", exc, channel)
@@ -400,13 +401,13 @@ def check_for_update(*, raise_on_error: bool = False) -> dict[str, Any] | None:
         if raise_on_error:
             if last_http is not None:
                 raise UpdateError(f"HTTP {last_http.code}") from last_http
-            raise UpdateError("Canal de mises à jour indisponible")
+            raise UpdateError(t("upd_err_channel"))
         return None
 
     items = _as_release_list(payload)
     if not items:
         if raise_on_error:
-            raise UpdateError("Réponse invalide du canal de mises à jour")
+            raise UpdateError(t("upd_err_response"))
         return None
 
     current = local_version()
@@ -473,7 +474,7 @@ def download_bundle(url: str, dest: Path | None = None) -> Path:
                     break
                 written += len(chunk)
                 if written > _MAX_BUNDLE_BYTES:
-                    raise UpdateError("Fichier de mise à jour trop volumineux")
+                    raise UpdateError(t("upd_err_file_size"))
                 out.write(chunk)
     except (urllib.error.URLError, TimeoutError, OSError, UpdateError) as exc:
         try:
@@ -482,10 +483,10 @@ def download_bundle(url: str, dest: Path | None = None) -> Path:
             pass
         if isinstance(exc, UpdateError):
             raise
-        raise UpdateError(f"Téléchargement impossible : {exc}") from exc
+        raise UpdateError(t("upd_err_download", detail=exc)) from exc
     if tmp.stat().st_size <= 0:
         tmp.unlink(missing_ok=True)
-        raise UpdateError("Fichier de mise à jour vide")
+        raise UpdateError(t("upd_err_file_empty"))
     tmp.replace(target)
     return target
 
@@ -493,9 +494,9 @@ def download_bundle(url: str, dest: Path | None = None) -> Path:
 def install_flatpak_bundle(path: Path) -> None:
     bundle = path.expanduser().resolve()
     if not bundle.is_file():
-        raise UpdateError(f"Paquet introuvable : {bundle}")
+        raise UpdateError(t("upd_err_bundle_missing", path=bundle))
     if not bundle.read_bytes()[:7].startswith(b"flatpak"):
-        raise UpdateError("Fichier Flatpak invalide (magic)")
+        raise UpdateError(t("upd_err_bundle_magic"))
     exe = host.which("flatpak") or "flatpak"
     completed = host.run(
         [exe, "install", "--user", "-y", str(bundle)],
@@ -507,7 +508,7 @@ def install_flatpak_bundle(path: Path) -> None:
     )
     if completed.returncode == 0:
         return
-    err = (completed.stderr or completed.stdout or "flatpak install a échoué").strip()
+    err = (completed.stderr or completed.stdout or t("err_what_failed", what="flatpak install")).strip()
     raise UpdateError(err)
 
 
@@ -518,13 +519,13 @@ def _find_extract_root(extract_dir: Path) -> Path:
             return child
     if (extract_dir / "install.sh").is_file() and (extract_dir / "main.py").is_file():
         return extract_dir
-    raise UpdateError("Archive native invalide : install.sh / main.py introuvables")
+    raise UpdateError(t("upd_err_archive_native"))
 
 
 def install_native_tarball(path: Path) -> None:
     archive = path.expanduser().resolve()
     if not archive.is_file():
-        raise UpdateError(f"Archive introuvable : {archive}")
+        raise UpdateError(t("upd_err_archive_missing", path=archive))
     # Extract outside the live install tree — rsync --delete into
     # ~/.local/share/hub-systeme would delete a nested source mid-copy.
     work = Path(tempfile.mkdtemp(prefix="gest-update-"))
@@ -537,7 +538,7 @@ def install_native_tarball(path: Path) -> None:
                     extract_kw["filter"] = "data"
                 tar.extractall(work, **extract_kw)
         except (tarfile.TarError, OSError) as exc:
-            raise UpdateError(f"Extraction impossible : {exc}") from exc
+            raise UpdateError(t("upd_err_extract", detail=exc)) from exc
         root = _find_extract_root(work)
         install_sh = root / "install.sh"
         completed = host.run(
@@ -549,7 +550,7 @@ def install_native_tarball(path: Path) -> None:
             cwd=str(root),
         )
         if completed.returncode != 0:
-            err = (completed.stderr or completed.stdout or "install.sh a échoué").strip()
+            err = (completed.stderr or completed.stdout or t("err_what_failed", what="install.sh")).strip()
             raise UpdateError(err)
     finally:
         shutil.rmtree(work, ignore_errors=True)
@@ -571,7 +572,7 @@ def apply_update(info: dict[str, Any]) -> Path:
         channel = raw_ch  # type: ignore[assignment]
     version = str(info.get("version") or "").strip()
     if parse_semver(version) is None:
-        raise UpdateError("Version de mise à jour invalide")
+        raise UpdateError(t("upd_err_version"))
     dest = updates_dir() / _asset_name(channel, version)
     bundle = download_bundle(url, dest=dest)
     install_bundle(bundle, channel=channel)
@@ -596,7 +597,7 @@ def _shell_download_cmd(url: str, dest: Path) -> str:
                 f"--max-filesize {_MAX_BUNDLE_BYTES} --progress-bar -o {q_dest} {q_url}"
             ),
             "else",
-            '  echo "ERREUR : ni wget ni curl. Mint/Ubuntu : sudo apt install wget" >&2',
+            f"  echo {_shell_quote(t('upd_sh_no_downloader'))} >&2",
             "  exit 1",
             "fi",
         ]
@@ -612,27 +613,27 @@ def write_check_report_script(
     script = updates_dir() / "run-check.sh"
     current = local_version()
     channel = update_channel()
-    canal = "Flatpak" if channel == "flatpak" else "natif"
+    canal = "Flatpak" if channel == "flatpak" else t("upd_sh_native")
     lines = [
         "#!/usr/bin/env bash",
         "set -euo pipefail",
         'echo "=========================================="',
-        'echo " Hub Système — vérification MAJ"',
+        f"echo {_shell_quote(' Hub Système — ' + t('upd_sh_title'))}",
         'echo "=========================================="',
         "echo",
-        f'echo "Version locale : {current}"',
-        f'echo "Canal         : {canal}"',
+        f"echo {_shell_quote(t('upd_sh_version', version=current))}",
+        f"echo {_shell_quote(t('upd_sh_channel', channel=canal))}",
         "echo",
     ]
     if error:
         lines += [
-            'echo "Résultat : ÉCHEC"',
+            f"echo {_shell_quote(t('upd_sh_failed'))}",
             f"echo {_shell_quote(error)}",
             "echo",
         ]
     elif info is None:
         lines += [
-            'echo "Résultat : déjà à jour."',
+            f"echo {_shell_quote(t('upd_sh_current'))}",
             "echo",
         ]
     else:
@@ -647,22 +648,22 @@ def write_check_report_script(
         except OSError:
             pass
         lines += [
-            f'echo "Résultat : mise à jour {latest} disponible."',
+            f"echo {_shell_quote(t('upd_sh_available', latest=latest))}",
             "echo",
         ]
         if notes:
             lines += [f"echo {_shell_quote(notes)}", "echo"]
         lines += [
-            'echo "Installation dans ce terminal (recommandé)."',
-            'read -r -p "Installer maintenant ? [O/n] " ans || true',
+            f"echo {_shell_quote(t('upd_sh_here'))}",
+            f"read -r -p {_shell_quote(t('upd_sh_ask'))} ans || true",
             'ans="${ans:-O}"',
             'if [[ "${ans}" == [nN]* ]]; then',
-            '  echo "Annulé."',
+            f"  echo {_shell_quote(t('upd_sh_cancelled'))}",
             "  exit 0",
             "fi",
             f"touch {q_flag}",
             "echo",
-            'echo "L\'application va se fermer, puis installation…"',
+            f"echo {_shell_quote(t('upd_sh_closing'))}",
             "sleep 1",
             f"bash {q_upd}",
             "echo",
@@ -681,7 +682,7 @@ def write_update_script(info: dict[str, Any]) -> Path:
         channel = raw_ch  # type: ignore[assignment]
     version = str(info.get("version") or "?").strip() or "?"
     if parse_semver(version) is None:
-        raise UpdateError("Version de mise à jour invalide")
+        raise UpdateError(t("upd_err_version"))
     dest = updates_dir() / _asset_name(channel, version)
     shortcut_dest = updates_dir() / SHORTCUT_ASSET
     script = updates_dir() / "run-update.sh"
@@ -695,50 +696,50 @@ def write_update_script(info: dict[str, Any]) -> Path:
         body = f"""#!/usr/bin/env bash
 set -euo pipefail
 echo "=========================================="
-echo " Hub Système — mise à jour Flatpak {version}"
+echo {_shell_quote(' Hub Système — ' + t('upd_sh_flatpak_title', version=version))}
 echo "=========================================="
 echo
-echo "==> Téléchargement…"
+echo {_shell_quote(t('upd_sh_download'))}
 {download}
 echo
-echo "==> Installation Flatpak (utilisateur)…"
+echo {_shell_quote(t('upd_sh_install_flatpak'))}
 flatpak install --user -y {_shell_quote(str(dest))}
 echo
-echo "==> Raccourci menu…"
+echo {_shell_quote(t('upd_sh_shortcut'))}
 {download_shortcut}
 bash {_shell_quote(str(shortcut_dest))}
 echo
-echo "==> Relance de l'application…"
+echo {_shell_quote(t('upd_sh_relaunch'))}
 nohup flatpak run {APP_ID} >/dev/null 2>&1 &
 sleep 1
 echo
-echo "OK — Hub Système {version} installé."
-echo "Vous pouvez fermer ce terminal."
+echo {_shell_quote(f'OK — Hub Système {version} ' + t('upd_sh_done'))}
+echo {_shell_quote(t('upd_sh_close_ok'))}
 """
     else:
         body = f"""#!/usr/bin/env bash
 set -euo pipefail
 echo "=========================================="
-echo " Hub Système — mise à jour native {version}"
+echo {_shell_quote(' Hub Système — ' + t('upd_sh_native_title', version=version))}
 echo "=========================================="
 echo
-echo "==> Téléchargement…"
+echo {_shell_quote(t('upd_sh_download'))}
 {download}
 echo
-echo "==> Extraction…"
+echo {_shell_quote(t('upd_sh_extract'))}
 rm -rf {_shell_quote(str(work))}
 mkdir -p {_shell_quote(str(work))}
 tar -xzf {_shell_quote(str(dest))} -C {_shell_quote(str(work))}
 ROOT="$(find {_shell_quote(str(work))} -maxdepth 2 -type f -name install.sh | head -n1 | xargs -r dirname)"
 if [[ -z "${{ROOT}}" || ! -f "${{ROOT}}/install.sh" ]]; then
-  echo "ERREUR : install.sh introuvable dans l'archive." >&2
+  echo {_shell_quote(t('upd_sh_no_install_sh'))} >&2
   exit 1
 fi
-echo "==> Installation (install.sh --skip-deps)…"
+echo {_shell_quote(t('upd_sh_install_native'))}
 bash "${{ROOT}}/install.sh" --skip-deps
 rm -rf {_shell_quote(str(work))}
 echo
-echo "==> Relance de l'application…"
+echo {_shell_quote(t('upd_sh_relaunch'))}
 if command -v hub-systeme >/dev/null 2>&1; then
   nohup hub-systeme >/dev/null 2>&1 &
 elif [[ -x "$HOME/.local/bin/hub-systeme" ]]; then
@@ -746,12 +747,12 @@ elif [[ -x "$HOME/.local/bin/hub-systeme" ]]; then
 elif [[ -f "$HOME/.local/share/hub-systeme/LANCER.sh" ]]; then
   nohup bash "$HOME/.local/share/hub-systeme/LANCER.sh" >/dev/null 2>&1 &
 else
-  echo "ATTENTION : lanceur introuvable — relancez manuellement hub-systeme."
+  echo {_shell_quote(t('upd_sh_no_launcher') + ' hub-systeme.')}
 fi
 sleep 1
 echo
-echo "OK — Hub Système {version} installé."
-echo "Vous pouvez fermer ce terminal."
+echo {_shell_quote(f'OK — Hub Système {version} ' + t('upd_sh_done'))}
+echo {_shell_quote(t('upd_sh_close_ok'))}
 """
 
     script.write_text(body, encoding="utf-8")
@@ -763,7 +764,7 @@ def _terminal_commands(script: Path) -> list[list[str]]:
     path = str(script.resolve())
     hold = (
         f"bash {_shell_quote(path)}; echo; "
-        "echo 'Appuyez sur Entrée pour fermer…'; read -r _ || true"
+        f"echo {_shell_quote(t('upd_sh_press_enter'))}; read -r _ || true"
     )
     hold_q = _shell_quote(hold)
     # Prefer Konsole so the user always sees check/install progress.
@@ -790,7 +791,7 @@ def open_terminal_script(script: Path) -> None:
     import subprocess
     import time
 
-    last_err = "aucun terminal trouvé"
+    last_err = t("upd_err_no_terminal")
     for cmd in _terminal_commands(script):
         wrapped = _maybe_host(cmd)
         probe = wrapped[0]
@@ -813,10 +814,7 @@ def open_terminal_script(script: Path) -> None:
         if code in (None, 0):
             return
         last_err = f"{probe} code {code}"
-    raise UpdateError(
-        "Impossible d'ouvrir Konsole pour suivre la mise à jour "
-        f"({last_err}). Installez konsole."
-    )
+    raise UpdateError(t("upd_err_konsole", detail=last_err))
 
 
 def launch_check_terminal(

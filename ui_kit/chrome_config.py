@@ -30,12 +30,12 @@ DONATE_URLS = {
 
 DONATE_MESSAGE = {
     "fr": (
-        "Les apps publiques Mr-Aurevo-X sont et resteront gratuites.\n\n"
+        "Les apps publiques Mr-Aurevo sont et resteront gratuites.\n\n"
         "Soutien optionnel : Discord ou adresses crypto (copier-coller). "
         "100 % optionnel. L'application ne suit pas les dons."
     ),
     "en": (
-        "Mr-Aurevo-X public apps are and will stay free.\n\n"
+        "Mr-Aurevo public apps are and will stay free.\n\n"
         "Optional support: Discord or crypto addresses (copy-paste). "
         "never required. The app does not track donations."
     ),
@@ -45,25 +45,29 @@ _KIT_ROOT = Path(__file__).resolve().parent
 _LEGAL_DIR = _KIT_ROOT / "legal"
 
 
-def _read_legal_file(name: str, fallback: str) -> str:
-    path = _LEGAL_DIR / name
+_LEGAL_FALLBACK = {
+    "rgpd": {
+        "fr": "Données 100 % locales — ~/.config/Mr-Aurevo-X/hubs/systeme/",
+        "en": "Data stays 100% local — ~/.config/Mr-Aurevo-X/hubs/systeme/",
+    },
+    "cgu": {
+        "fr": "Usage local. Pas de mise à jour automatique.",
+        "en": "Local use. No automatic update.",
+    },
+    "licenses": {
+        "fr": "Hub Système — GNU GPL-3.0-or-later © 2026 Mr-Aurevo.",
+        "en": "Hub Système — GNU GPL-3.0-or-later © 2026 Mr-Aurevo.",
+    },
+}
+
+
+def legal_text(name: str, lang: str) -> str:
+    """Legal tab text: ``<name>.md`` in French, ``<name>.en.md`` in English."""
+    code = "en" if lang == "en" else "fr"
+    path = _LEGAL_DIR / (f"{name}.en.md" if code == "en" else f"{name}.md")
     if path.is_file():
         return path.read_text(encoding="utf-8").strip()
-    return fallback
-
-
-LEGAL_RGPD = _read_legal_file(
-    "rgpd.md",
-    "Données 100 % locales — ~/.config/Mr-Aurevo-X/hubs/systeme/",
-)
-LEGAL_CGU = _read_legal_file(
-    "cgu.md",
-    "Usage local. Pas de mise à jour automatique.",
-)
-LEGAL_LICENSES = _read_legal_file(
-    "licenses.md",
-    "Hub Système — GNU GPL-3.0-or-later © 2026 Mr-Aurevo-X.",
-)
+    return _LEGAL_FALLBACK[name][code]
 
 
 def app_line() -> str:

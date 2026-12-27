@@ -8,6 +8,8 @@ import shutil
 import subprocess
 from typing import Any
 
+from core.i18n import t
+
 _SMART_RE = re.compile(r"SMART overall-health self-assessment test result:\s*(\w+)", re.I)
 
 
@@ -26,9 +28,9 @@ def _run(cmd: list[str], *, timeout: float = 25.0) -> subprocess.CompletedProces
 def query_device(device: str) -> dict[str, Any]:
     dev = (device or "").strip()
     if not dev or not re.fullmatch(r"/dev/[a-zA-Z0-9]+", dev):
-        raise SmartError("Périphérique invalide")
+        raise SmartError(t("smart_err_device"))
     if not is_available():
-        raise SmartError("smartctl introuvable")
+        raise SmartError(t("err_cmd_not_found", name="smartctl"))
     try:
         completed = _run(["smartctl", "-H", "-A", dev], timeout=30.0)
     except (OSError, subprocess.TimeoutExpired) as exc:

@@ -8,6 +8,8 @@ import shutil
 import subprocess
 from typing import Any
 
+from core.i18n import t
+
 
 class NetworkCtlError(Exception):
     """Raised when network control fails."""
@@ -19,7 +21,7 @@ def _run(cmd: list[str], *, timeout: float = 30.0) -> subprocess.CompletedProces
 
 def wifi_status() -> dict[str, Any]:
     if shutil.which("nmcli") is None:
-        return {"available": False, "enabled": False, "connections": [], "message": "nmcli introuvable"}
+        return {"available": False, "enabled": False, "connections": [], "message": t("err_cmd_not_found", name="nmcli")}
     try:
         radio = _run(["nmcli", "radio", "wifi"])
         enabled = (radio.stdout or "").strip().lower() == "enabled"
@@ -44,11 +46,11 @@ def wifi_status() -> dict[str, Any]:
 
 def set_wifi_enabled(enabled: bool) -> None:
     if shutil.which("nmcli") is None:
-        raise NetworkCtlError("nmcli introuvable")
+        raise NetworkCtlError(t("err_cmd_not_found", name="nmcli"))
     value = "on" if enabled else "off"
     completed = _run(["nmcli", "radio", "wifi", value])
     if completed.returncode != 0:
-        raise NetworkCtlError((completed.stderr or completed.stdout or "échec wifi").strip())
+        raise NetworkCtlError((completed.stderr or completed.stdout or t("net_err_wifi")).strip())
 
 
 _SSID_RE = re.compile(r"^[\w ._\-@#']{1,64}$", re.UNICODE)
@@ -57,18 +59,18 @@ _SSID_RE = re.compile(r"^[\w ._\-@#']{1,64}$", re.UNICODE)
 def _validate_ssid(ssid: str) -> str:
     clean = ssid.strip()
     if not clean or not _SSID_RE.match(clean):
-        raise NetworkCtlError("SSID invalide")
+        raise NetworkCtlError(t("net_err_ssid"))
     return clean
 
 
 def wifi_connect(ssid: str, password: str | None = None) -> None:
     """Connect to ``ssid`` (optionally with WPA password)."""
     if shutil.which("nmcli") is None:
-        raise NetworkCtlError("nmcli introuvable")
+        raise NetworkCtlError(t("err_cmd_not_found", name="nmcli"))
     name = _validate_ssid(ssid)
     if password:
         if len(password) > 128 or "\n" in password or "\x00" in password:
-            raise NetworkCtlError("Mot de passe Wi-Fi invalide")
+            raise NetworkCtlError(t("net_err_password"))
         cmd = [
             "nmcli",
             "dev",
@@ -82,13 +84,13 @@ def wifi_connect(ssid: str, password: str | None = None) -> None:
         cmd = ["nmcli", "dev", "wifi", "connect", name]
     completed = _run(cmd, timeout=90.0)
     if completed.returncode != 0:
-        raise NetworkCtlError((completed.stderr or completed.stdout or "échec connexion").strip())
+        raise NetworkCtlError((completed.stderr or completed.stdout or t("net_err_connect")).strip())
 
 
 def wifi_forget(ssid: str) -> None:
     """Delete saved connection matching SSID (best-effort via nmcli)."""
     if shutil.which("nmcli") is None:
-        raise NetworkCtlError("nmcli introuvable")
+        raise NetworkCtlError(t("err_cmd_not_found", name="nmcli"))
     name = _validate_ssid(ssid)
     # List connections and delete matching name
     lst = _run(["nmcli", "-t", "-f", "NAME,TYPE", "connection", "show"])
@@ -104,13 +106,13 @@ def wifi_forget(ssid: str) -> None:
         completed = _run(["nmcli", "connection", "delete", conn], timeout=30.0)
         if completed.returncode != 0:
             raise NetworkCtlError(
-                (completed.stderr or completed.stdout or f"échec oubli {conn}").strip()
+                (completed.stderr or completed.stdout or t("net_err_forget", name=conn)).strip()
             )
 
 
 def bluetooth_status() -> dict[str, Any]:
     if shutil.which("bluetoothctl") is None:
-        return {"available": False, "powered": False, "devices": [], "message": "bluetoothctl introuvable"}
+        return {"available": False, "powered": False, "devices": [], "message": t("err_cmd_not_found", name="bluetoothctl")}
     try:
         show = _run(["bluetoothctl", "show"])
         powered = "Powered: yes" in (show.stdout or "")
@@ -128,8 +130,8 @@ def bluetooth_status() -> dict[str, Any]:
 
 def set_bluetooth_powered(powered: bool) -> None:
     if shutil.which("bluetoothctl") is None:
-        raise NetworkCtlError("bluetoothctl introuvable")
+        raise NetworkCtlError(t("err_cmd_not_found", name="bluetoothctl"))
     value = "on" if powered else "off"
     completed = _run(["bluetoothctl", "power", value])
     if completed.returncode != 0:
-        raise NetworkCtlError((completed.stderr or completed.stdout or "échec bluetooth").strip())
+        raise NetworkCtlError((completed.stderr or completed.stdout or t("net_err_bluetooth")).strip())

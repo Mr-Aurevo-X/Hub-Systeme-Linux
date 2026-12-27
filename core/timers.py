@@ -8,6 +8,8 @@ import shutil
 import subprocess
 from typing import Any
 
+from core.i18n import t
+
 UNIT_NAME_RE = re.compile(r"^[A-Za-z0-9@_.\\][A-Za-z0-9@_.\\-]*$")
 ALLOWED_ACTIONS = frozenset({"start", "stop", "enable", "disable"})
 
@@ -33,7 +35,7 @@ def validate_unit_name(name: str) -> str:
     else:
         base = cleaned
     if not base or not UNIT_NAME_RE.match(base):
-        raise TimerError(f"Nom de timer invalide: {name}")
+        raise TimerError(t("timers_err_name", name=name))
     return f"{base}.timer"
 
 
@@ -108,7 +110,7 @@ def _timer_enablement() -> dict[str, str]:
 
 def control_timer(unit: str, action: str, *, privileged: bool = True) -> dict[str, Any]:
     if action not in ALLOWED_ACTIONS:
-        raise TimerError(f"Action interdite: {action}")
+        raise TimerError(t("timers_err_action", action=action))
     name = validate_unit_name(unit)
     cmd = ["systemctl", action, name]
     if privileged:

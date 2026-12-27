@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from core import host
+from core.i18n import t
 
 _HOST_CORE_COMMANDS = ("python3", "systemctl", "journalctl", "pkexec")
 _HOST_OPTIONAL_COMMANDS = ("flatpak", "snap", "apt", "dnf", "pacman", "zypper", "apk", "timeshift", "ufw")
@@ -61,24 +62,16 @@ def collect_startup_compatibility() -> dict[str, Any]:
 
     if flatpak:
         if not _host_shell_works():
-            warnings.append(
-                "Pont hote Flatpak indisponible: les actions systeme seront limitees."
-            )
+            warnings.append(t("compat_no_bridge"))
         if core_commands.get("python3") is None:
-            warnings.append(
-                "Python 3 hote introuvable: monitoring et processus peuvent etre limites."
-            )
+            warnings.append(t("compat_no_python"))
         if core_commands.get("pkexec") is None:
-            warnings.append(
-                "pkexec introuvable sur l'hote: les actions administrateur seront limitees."
-            )
+            warnings.append(t("compat_no_pkexec"))
         missing_service_tools = [
             name for name in ("systemctl", "journalctl") if core_commands.get(name) is None
         ]
         if missing_service_tools:
-            warnings.append(
-                "Outils systeme absents sur l'hote: " + ", ".join(missing_service_tools)
-            )
+            warnings.append(t("compat_no_tools", tools=", ".join(missing_service_tools)))
 
     return {
         "flatpak": flatpak,
