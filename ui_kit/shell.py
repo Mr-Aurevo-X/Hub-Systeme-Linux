@@ -11,7 +11,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
-from gi.repository import Adw, Gtk
+from gi.repository import Adw, Gdk, Gtk
 
 from ui_kit import chrome_config
 from ui_kit.compat import split_view, toolbar_view
@@ -49,11 +49,17 @@ def scale_from_language(lang: str) -> float:
     return 1.0 if normalize_language(lang) == "en" else 0.0
 
 
+def first_available_icon(names: tuple[str, ...], has_icon: Callable[[str], bool]) -> str | None:
+    return next((name for name in names if has_icon(name)), None)
+
+
 def _new_update_button() -> Gtk.Button:
-    for icon_name in _UPDATE_ICONS:
-        btn = Gtk.Button.new_from_icon_name(icon_name)
-        if btn.get_child() is not None:
-            return btn
+    # A missing icon still gives the button a child (a broken image): ask the theme first.
+    display = Gdk.Display.get_default()
+    if display is not None:
+        icon_name = first_available_icon(_UPDATE_ICONS, Gtk.IconTheme.get_for_display(display).has_icon)
+        if icon_name is not None:
+            return Gtk.Button.new_from_icon_name(icon_name)
     return Gtk.Button(label="↻")
 
 

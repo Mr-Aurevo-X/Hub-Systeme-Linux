@@ -12,7 +12,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
-from gi.repository import Adw, Gdk, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gdk, GLib, Gtk, Pango  # noqa: E402
 
 
 def make_spinner(*, size: int = 24) -> Gtk.Widget:
@@ -183,7 +183,7 @@ class CoreBars(Gtk.Box):
 class Sparkline(Gtk.DrawingArea):
     """Simple sparkline chart for recent metric history."""
 
-    def __init__(self, *, width: int = 220, height: int = 48) -> None:
+    def __init__(self, *, width: int = 150, height: int = 48) -> None:
         super().__init__()
         self._values: list[float] = []
         self._accent = (0.35, 0.78, 0.98)
@@ -230,9 +230,13 @@ class MetricRow(Gtk.Box):
         self._key = Gtk.Label(label=key, xalign=0)
         self._key.add_css_class("dim-label")
         self._key.set_hexpand(True)
+        # Disk paths and addresses have no spaces: allow a break anywhere, else they widen the page.
+        self._key.set_wrap(True)
+        self._key.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
         self._value = Gtk.Label(label=value, xalign=1)
         self._value.add_css_class("heading")
         self._value.set_wrap(True)
+        self._value.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
         self._value.set_justify(Gtk.Justification.RIGHT)
         self.append(self._key)
         self.append(self._value)
