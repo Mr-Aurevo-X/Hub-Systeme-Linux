@@ -2,7 +2,7 @@
 
 One GTK 4 window to look after a Linux system: health, processes, services, packages, disks, logs and snapshots.
 
-[![Latest release](https://img.shields.io/github/v/release/Mr-Aurevo-X/Hub-Systeme-Linux?style=flat-square&label=&color=e53935)](https://github.com/Mr-Aurevo-X/Hub-Systeme-Linux/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/MrAurevo/Hub-Systeme-Linux?style=flat-square&label=&color=e53935)](https://github.com/MrAurevo/Hub-Systeme-Linux/releases/latest)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue?style=flat-square)](LICENSE)
 ![Platform: Linux (Flatpak)](https://img.shields.io/badge/platform-Linux%20(Flatpak)-informational?style=flat-square)
 
@@ -14,7 +14,7 @@ One GTK 4 window to look after a Linux system: health, processes, services, pack
 > snapshot first. The app asks for confirmation before every such action. See [TERMS.md](TERMS.md).
 
 This is the Linux hub. The Windows hub (PC Command | System) is a separate app:
-[Mr-Aurevo-X/Hub-Systeme](https://github.com/Mr-Aurevo-X/Hub-Systeme).
+[MrAurevo/Hub-Systeme](https://github.com/MrAurevo/Hub-Systeme).
 
 ![Hub Système: dashboard page](docs/screenshots/dashboard.png)
 
@@ -42,15 +42,15 @@ This is the Linux hub. The Windows hub (PC Command | System) is a separate app:
 
 ## Install (Flatpak)
 
-The Flatpak bundle attached to each [release](https://github.com/Mr-Aurevo-X/Hub-Systeme-Linux/releases/latest) is the only published package. You need [Flatpak](https://flatpak.org/setup/) with the Flathub remote; the GNOME runtime is installed automatically on the first `flatpak install`.
+The Flatpak bundle attached to each [release](https://github.com/MrAurevo/Hub-Systeme-Linux/releases/latest) is the only published package. You need [Flatpak](https://flatpak.org/setup/) with the Flathub remote; the GNOME runtime is installed automatically on the first `flatpak install`.
 
 ```bash
 rm -f org.mraurevox.HubSysteme.flatpak
 wget --no-continue -O org.mraurevox.HubSysteme.flatpak \
-  https://github.com/Mr-Aurevo-X/Hub-Systeme-Linux/releases/download/v1.1.7/org.mraurevox.HubSysteme.flatpak
+  https://github.com/MrAurevo/Hub-Systeme-Linux/releases/download/v1.1.7/org.mraurevox.HubSysteme.flatpak
 flatpak install --user -y --reinstall ./org.mraurevox.HubSysteme.flatpak
 wget --no-continue -O INSTALLER-RACCOURCI-FLATPAK.sh \
-  https://github.com/Mr-Aurevo-X/Hub-Systeme-Linux/releases/download/v1.1.7/INSTALLER-RACCOURCI-FLATPAK.sh
+  https://github.com/MrAurevo/Hub-Systeme-Linux/releases/download/v1.1.7/INSTALLER-RACCOURCI-FLATPAK.sh
 bash ./INSTALLER-RACCOURCI-FLATPAK.sh
 flatpak run org.mraurevox.HubSysteme
 ```
@@ -88,7 +88,7 @@ python3 -m pytest tests              # run the tests
 
 ## Support the project
 
-If the hub saves you time, you can support the author: https://github.com/Mr-Aurevo-X#user-content-support. Donations are voluntary, not a license fee, and buy no support, update or right; see [TERMS.md](TERMS.md).
+If the hub saves you time, you can support the author: https://mraurevo.com/#support. Donations are voluntary, not a license fee, and buy no support, update or right; see [TERMS.md](TERMS.md).
 
 ## Security
 
@@ -106,4 +106,4 @@ Hub Système is provided as is, without warranty of any kind.
 
 ---
 
-https://mr-aurevo-x.github.io
+https://mraurevo.com
