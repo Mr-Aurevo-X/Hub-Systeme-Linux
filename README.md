@@ -16,6 +16,14 @@ One GTK 4 window to look after a Linux system: health, processes, services, pack
 This is the Linux hub. The Windows hub (PC Command | System) is a separate app:
 [Mr-Aurevo-X/Hub-Systeme](https://github.com/Mr-Aurevo-X/Hub-Systeme).
 
+![Hub Système: dashboard page](docs/screenshots/dashboard.png)
+
+*Dashboard page. Example screenshot: all the data shown is made up, nothing in it is real.*
+
+![Hub Système: processes page](docs/screenshots/processes.png)
+
+*Processes page. Example screenshot: all the data shown is made up, nothing in it is real.*
+
 ## Features
 
 - **Dashboard**: health score, alert history, uptime, load, battery, snapshot and SMART status, live CPU / RAM / disk / temperature gauges.
