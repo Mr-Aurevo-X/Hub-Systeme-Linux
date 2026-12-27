@@ -1,0 +1,53 @@
+# Copyright (C) 2026 Mr-Aurevo-X
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Linux CI of Hub Système (Ubuntu only): unit tests, GTK window under a virtual display,
+# shell scripts, .desktop and metainfo files. The Flatpak is built locally
+# (packaging/build-flatpak.sh): nothing is published from here.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# A new commit cancels the run still going on the same branch.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Read-only token: no job here writes to the repository.
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      # System Python: the one of setup-python does not see GTK.
+      - name: System packages (GTK 4, libadwaita, virtual display, validators)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            python3 python3-pytest python3-gi python3-gi-cairo python3-psutil \
+            gir1.2-gtk-4.0 gir1.2-adw-1 adwaita-icon-theme \
+            xvfb xauth desktop-file-utils appstream
+      - name: Shell scripts
+        run: git ls-files -z '*.sh' | xargs -0 -n1 bash -n
+      # Hub-Systeme.desktop (launcher of the source folder) is left out: its Exec line
+      # finds its own folder with shell syntax the validator refuses.
+      - name: Desktop and metainfo files
+        run: |
+          desktop-file-validate packaging/*.desktop packaging/flatpak/*.desktop
+          appstreamcli validate --no-net packaging/flatpak/*.metainfo.xml
+      - name: Python syntax
+        run: python3 -m compileall -q main.py core ui ui_kit
+      - name: Tests
+        run: xvfb-run -a -s "-screen 0 1280x860x24" python3 -m pytest -q -rs tests
+      - name: The window opens
+        run: timeout 60 xvfb-run -a -s "-screen 0 1280x860x24" python3 tests/gtk_smoke.py

@@ -17,13 +17,20 @@ from gi.repository import GLib  # noqa: E402
 
 def main() -> int:
     app = HubSystemeApp()
+    shown: list[bool] = []
 
     def stop() -> bool:
+        # An exception in do_activate leaves no window and still exits with 0.
+        shown.append(any(window.get_mapped() for window in app.get_windows()))
         app.quit()
         return False
 
-    GLib.timeout_add(500, stop)
-    return int(app.run([]))
+    GLib.timeout_add(1500, stop)
+    code = int(app.run([]))
+    if not any(shown):
+        print("ERROR: no window on screen", file=sys.stderr)
+        return 1
+    return code
 
 
 if __name__ == "__main__":

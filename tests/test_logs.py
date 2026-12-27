@@ -15,7 +15,9 @@ def test_follow_argv_user_and_priority() -> None:
     assert "--grep" not in argv
 
 
-def test_follow_argv_privileged_and_grep() -> None:
+def test_follow_argv_privileged_and_grep(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Not every machine has pkexec: only the command built here is checked.
+    monkeypatch.setattr(logs.shutil, "which", lambda name: f"/usr/bin/{name}")
     argv = logs.follow_argv(priority="warning", grep="kernel", privileged=True)
     assert argv[0] == "pkexec"
     assert "--system" in argv

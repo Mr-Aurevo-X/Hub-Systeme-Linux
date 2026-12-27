@@ -113,9 +113,9 @@ Autres appels : `link_status` fait un UDP `connect(1.1.1.1:80)` qui n'envoie auc
 À retirer ou à assumer explicitement. Rien n'a été supprimé sur cette branche :
 1. `Makefile` cible `dist` → tarball `Gest_Linux_Pro-<v>.tar.gz` ; `MANIFEST` « Files included in Gest_Linux_Pro release tarballs ».
 2. `Makefile` cible `deb` + `packaging/build-deb.sh` → `.deb`.
-3. `core/updater.py` canal **`native`** : API `Mr-Aurevo-X/linux-releases`, asset `Gest_Linux_Pro-<v>.tar.gz`, `install_native_tarball()` (choisi quand l'app ne tourne pas en Flatpak).
+3. ~~`core/updater.py` canal `native` (archive `.tar.gz`)~~ : code mort, supprimé le 2026-12-27.
 4. `install.sh` / `uninstall.sh` / `INSTALLER-RACCOURCI.sh` : installation native dans `~/.local` (utile en dev, mais présentée comme canal d'install).
-5. `packaging/public-readme-native.md.in` et `sync-public-readmes.sh` (`put_legal_file "Mr-Aurevo-X/linux-releases"`).
+5. ~~`packaging/public-readme-*.md.in` et `sync-public-readmes.sh`~~ : visaient un dépôt qui n'existe plus, supprimés le 2026-12-27.
 
 ## 7. Divers
 
@@ -131,6 +131,6 @@ Lancé depuis le dossier de build (`flatpak-builder --run`, sans installer, pour
 ## Publication 1.1.6 (2026-12-13, feu vert utilisateur)
 
 - Historique scanné avant publication : `gitleaks detect --log-opts=--all` → aucune fuite ; aucun `.env` / clé ; seules adresses e-mail = auteurs de commits (noreply + adresse d'auteur), plus une URL de test `user:pass@github.com`.
-- Contrôle de MAJ : `update_channel()` renvoie toujours `flatpak`, donc l'appel vise uniquement `Mr-Aurevo-X/Hub-Systeme-Linux/releases/latest` (puis `?per_page=5` en cas de 502/504). Les constantes `NATIVE_*` (`linux-releases`, `Gest_Linux_Pro`) sont du code mort hérité, jamais appelé ; laissé tel quel (tests existants).
+- Contrôle de MAJ : `update_channel()` renvoie toujours `flatpak`, donc l'appel vise uniquement `Mr-Aurevo-X/Hub-Systeme-Linux/releases/latest` (puis `?per_page=5` en cas de 502/504). Les constantes `NATIVE_*`, code mort hérité, ont été supprimées le 2026-12-27.
 - VERSION 1.1.6, metainfo `<release>`, `CHANGELOG.md` (créé), liens README → v1.1.6, `COMPAT.md` → runtime 51.
 - Réglage existant `auto_update_on_startup: true` de l'utilisateur : **non forcé** à false (pas de réponse à cette question).

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Update check: keeps working after the repository moves from `Mr-Aurevo-X` to `MrAurevo`. Links under these two owners only are accepted, and the redirect GitHub sends after the move is followed.
+- Theme: chrome button and scrollbar colours also work on GTK older than 4.16 (Ubuntu 24.04).
+- Removed the old tarball update channel and its packaging files: the app never used them and their repository no longer exists.
+
 ## 1.1.6 — 2026-12-13
 
 Audit release. Flatpak only (GNOME 51 runtime).

@@ -128,6 +128,7 @@ def _css_for_merged(merged: dict[str, Any]) -> str:
     border = c.get("border", "rgba(255,255,255,0.08)")
     accent_dim = c.get("accentDim", "rgba(224,53,69,0.15)")
 
+    # alpha() and mix(), not color-mix(): GTK only knows the latter since 4.16 (Ubuntu 24.04 has 4.14).
     return f"""
 /* Uni-UI preset: {merged.get("id")} */
 window, .uni-window {{
@@ -158,14 +159,14 @@ window, .uni-window {{
 .uni-accent {{ color: {accent}; }}
 .uni-accent2 {{ color: {accent2}; }}
 .uni-chrome-update {{
-  border: 1px solid color-mix(in srgb, {accent} 50%, transparent);
+  border: 1px solid alpha({accent}, 0.5);
   border-radius: 8px;
   padding: 4px;
 }}
 .uni-chrome-update:hover {{
   box-shadow:
-    0 0 6px color-mix(in srgb, {accent} 45%, transparent),
-    0 0 14px color-mix(in srgb, {accent} 25%, transparent);
+    0 0 6px alpha({accent}, 0.45),
+    0 0 14px alpha({accent}, 0.25);
 }}
 .uni-chrome-lang-slider {{
   padding: 2px 4px;
@@ -176,10 +177,10 @@ window, .uni-window {{
 .uni-chrome-lang-slider scale slider {{
   border-radius: 50%;
   background-color: {accent};
-  box-shadow: 0 0 6px color-mix(in srgb, {accent} 55%, transparent);
+  box-shadow: 0 0 6px alpha({accent}, 0.55);
 }}
 .uni-chrome-lang-slider scale highlight {{
-  background-color: color-mix(in srgb, {accent} 35%, transparent);
+  background-color: alpha({accent}, 0.35);
   border-radius: 4px;
 }}
 .uni-lang-label {{
@@ -215,16 +216,16 @@ button.suggested-action {{
   background-color: rgba(0, 0, 0, 0.01);
 }}
 scrollbar {{
-  background-color: color-mix(in srgb, {bg} 75%, {surface2});
+  background-color: mix({bg}, {surface2}, 0.25);
 }}
 scrollbar slider {{
-  background-color: color-mix(in srgb, {accent2} 55%, {surface});
+  background-color: mix({accent2}, {surface}, 0.45);
   border-radius: 8px;
   min-width: 8px;
   min-height: 8px;
 }}
 scrollbar slider:hover {{
-  background-color: color-mix(in srgb, {accent2} 75%, {surface2});
+  background-color: mix({accent2}, {surface2}, 0.25);
 }}
 """
 

@@ -211,10 +211,9 @@ def test_generated_scripts(lang: str, monkeypatch: pytest.MonkeyPatch, tmp_path:
             "check": packages.write_check_updates_script(),
             "apply": packages.write_apply_updates_script(),
         }
-        for channel in ("flatpak", "native"):
-            path = updater.write_update_script({**info, "channel": channel})
-            scripts[channel] = path.rename(tmp_path / f"{channel}.sh")
-        scripts["report"] = updater.write_check_report_script(info={**info, "channel": "flatpak"})
+        path = updater.write_update_script(info)
+        scripts["update"] = path.rename(tmp_path / "update.sh")
+        scripts["report"] = updater.write_check_report_script(info=info)
         for path in scripts.values():
             # Syntax check only: nothing is executed.
             subprocess.run(["bash", "-n", str(path)], check=True)

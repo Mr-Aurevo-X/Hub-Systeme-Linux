@@ -6,10 +6,7 @@ from __future__ import annotations
 import json
 import logging
 import re
-import shutil
 import ssl
-import tarfile
-import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -22,9 +19,11 @@ from core.i18n import t
 
 log = logging.getLogger("gest.updater")
 
-Channel = Literal["flatpak", "native"]
-
-GEST_REPO = "Mr-Aurevo-X/Hub-Systeme-Linux"
+# Owners of the public repository, before and after its transfer. GitHub answers the old
+# API address with a redirect, so the first one stays the address we query.
+GITHUB_OWNERS = ("Mr-Aurevo-X", "MrAurevo")
+REPO_NAME = "Hub-Systeme-Linux"
+GEST_REPO = f"{GITHUB_OWNERS[0]}/{REPO_NAME}"
 FLATPAK_RELEASES_API = f"https://api.github.com/repos/{GEST_REPO}/releases"
 FLATPAK_RELEASES_LATEST_API = f"{FLATPAK_RELEASES_API}/latest"
 FLATPAK_RELEASES_LIST_API = f"{FLATPAK_RELEASES_API}?per_page=5"
@@ -40,20 +39,9 @@ SHORTCUT_DIRECT = (
     "v{version}/" + SHORTCUT_ASSET
 )
 
-# NATIVE_* : canal tarball historique. "Gest_Linux_Pro" est l'ancien nom des tags / assets GitHub (releases déjà publiées) : ne pas renommer.
-NATIVE_RELEASES_API = "https://api.github.com/repos/Mr-Aurevo-X/linux-releases/releases"
-NATIVE_RELEASES_LATEST_API = f"{NATIVE_RELEASES_API}/latest"
-NATIVE_RELEASES_LIST_API = f"{NATIVE_RELEASES_API}?per_page=5"
-NATIVE_PUBLIC_RELEASES = "https://github.com/Mr-Aurevo-X/linux-releases/releases"
-NATIVE_ASSET_TMPL = "Gest_Linux_Pro-{version}.tar.gz"
-NATIVE_DIRECT = (
-    "https://github.com/Mr-Aurevo-X/linux-releases/releases/download/"
-    "Gest_Linux_Pro-v{version}/" + NATIVE_ASSET_TMPL
-)
-
 APP_ID = "org.mraurevox.HubSysteme"
 TAG_PREFIX = "v"
-_TAG_RE = re.compile(r"(?:Gest_Linux_Pro-v|v)(\d+\.\d+\.\d+)")
+_TAG_RE = re.compile(r"v(\d+\.\d+\.\d+)")
 _SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 _NOTES_MAX = 480
 _SAFE_URL_RE = re.compile(r"[A-Za-z0-9/._~:?=&%+-]+")
@@ -74,17 +62,12 @@ _ALLOWED_API_URLS = frozenset(
         FLATPAK_RELEASES_API,
         FLATPAK_RELEASES_LATEST_API,
         FLATPAK_RELEASES_LIST_API,
-        NATIVE_RELEASES_API,
-        NATIVE_RELEASES_LATEST_API,
-        NATIVE_RELEASES_LIST_API,
     }
 )
 _TRANSIENT_HTTP = frozenset({502, 503, 504})
-_ALLOWED_GITHUB_PATH_PREFIXES = (
-    f"/repos/{GEST_REPO}/",
-    f"/{GEST_REPO}/",
-    "/repos/Mr-Aurevo-X/linux-releases/",
-    "/Mr-Aurevo-X/linux-releases/",
+# Where api.github.com redirects a transferred repository. Only as a redirect target.
+_MOVED_RELEASES_RE = re.compile(
+    r"https://api\.github\.com/repositories/[0-9]+/releases(?:/latest)?(?:\?per_page=[0-9]+)?"
 )
 _CDN_HOSTS = frozenset(
     {
@@ -99,6 +82,18 @@ _MAX_BUNDLE_BYTES = 80 * 1024 * 1024
 
 class UpdateError(Exception):
     """Raised when download or install fails after an update was offered."""
+
+
+def _is_our_repo(host: str, path: str) -> bool:
+    """True for a path below our repository, under one of its two owners."""
+    parts = urllib.parse.unquote(path).split("/")[1:]
+    if host == "api.github.com" and parts[0] == "repos":
+        parts = parts[1:]
+    elif host != "github.com":
+        return False
+    if len(parts) < 3 or ".." in parts:
+        return False
+    return parts[0].lower() in {owner.lower() for owner in GITHUB_OWNERS} and parts[1] == REPO_NAME
 
 
 def _require_allowed_url(url: str, *, kind: Literal["api", "download", "any"] = "any") -> str:
@@ -125,9 +120,7 @@ def _require_allowed_url(url: str, *, kind: Literal["api", "download", "any"] = 
     if kind == "api":
         raise UpdateError(t("upd_err_api"))
 
-    github_ok = host in {"github.com", "api.github.com"} and any(
-        path.startswith(prefix) for prefix in _ALLOWED_GITHUB_PATH_PREFIXES
-    )
+    github_ok = _is_our_repo(host, path)
     if kind == "download":
         if github_ok:
             return text
@@ -153,7 +146,9 @@ class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
         headers: Any,
         newurl: str,
     ) -> urllib.request.Request | None:
-        _require_allowed_url(str(newurl), kind="any")
+        moved = req.full_url in _ALLOWED_API_URLS and _MOVED_RELEASES_RE.fullmatch(str(newurl))
+        if not moved:
+            _require_allowed_url(str(newurl), kind="any")
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
@@ -170,11 +165,6 @@ def _opener() -> urllib.request.OpenerDirector:
         _SafeRedirectHandler(),
         urllib.request.HTTPSHandler(context=_ssl_context()),
     )
-
-
-def update_channel() -> Channel:
-    """Public channel is Flatpak only. Native tar.gz is no longer shipped."""
-    return "flatpak"
 
 
 def local_version() -> str:
@@ -228,23 +218,17 @@ def updates_dir() -> Path:
     return path
 
 
-def public_download_url(version: str, channel: Channel | None = None) -> str:
-    ch = channel or update_channel()
-    if ch == "flatpak":
-        return FLATPAK_DIRECT.format(version=version)
-    return NATIVE_DIRECT.format(version=version)
+def public_download_url(version: str) -> str:
+    return FLATPAK_DIRECT.format(version=version)
 
 
-def restart_hint(channel: Channel | None = None) -> str:
-    ch = channel or update_channel()
-    if ch == "flatpak":
-        return f"flatpak run {APP_ID}"
-    return "hub-systeme"
+def restart_hint() -> str:
+    return f"flatpak run {APP_ID}"
 
 
 def flatpak_install_block(info: dict[str, Any]) -> str:
     version = str(info.get("version") or "")
-    url = str(info.get("download_url") or public_download_url(version, "flatpak"))
+    url = str(info.get("download_url") or public_download_url(version))
     asset = str(info.get("asset_name") or FLATPAK_ASSET)
     shortcut_url = str(info.get("shortcut_url") or SHORTCUT_DIRECT.format(version=version))
     if not _SAFE_ASSET_RE.fullmatch(asset):
@@ -263,13 +247,7 @@ def flatpak_install_block(info: dict[str, Any]) -> str:
 
 
 def format_update_dialog_commands(info: dict[str, Any]) -> str:
-    channel = str(info.get("channel") or update_channel())
-    if channel == "flatpak":
-        return flatpak_install_block(info)
-    latest = str(info.get("version") or "?")
-    url = str(info.get("download_url") or public_download_url(latest, "native"))
-    asset = str(info.get("asset_name") or _asset_name("native", latest))
-    return f"curl -fL -o {asset} \\\n  {url}"
+    return flatpak_install_block(info)
 
 
 def format_update_dialog_body(info: dict[str, Any]) -> str:
@@ -340,18 +318,11 @@ def _snippet(body: str | None) -> str:
     return text
 
 
-def _asset_name(channel: Channel, version: str) -> str:
-    if channel == "flatpak":
-        return FLATPAK_ASSET
-    return NATIVE_ASSET_TMPL.format(version=version)
-
-
-def _asset_url(item: dict[str, Any], version: str, channel: Channel) -> str:
-    wanted = _asset_name(channel, version)
+def _asset_url(item: dict[str, Any], version: str) -> str:
     for asset in item.get("assets") or []:
         if not isinstance(asset, dict):
             continue
-        if asset.get("name") != wanted:
+        if asset.get("name") != FLATPAK_ASSET:
             continue
         url = str(asset.get("browser_download_url") or "").strip()
         if not url:
@@ -360,27 +331,20 @@ def _asset_url(item: dict[str, Any], version: str, channel: Channel) -> str:
             return _require_allowed_url(url, kind="download")
         except UpdateError:
             continue
-    return public_download_url(version, channel)
+    return public_download_url(version)
 
 
 def check_for_update(*, raise_on_error: bool = False) -> dict[str, Any] | None:
-    """Return latest newer Gest release for the active channel, or None."""
-    channel = update_channel()
-    if channel == "flatpak":
-        apis = (FLATPAK_RELEASES_LATEST_API, FLATPAK_RELEASES_LIST_API)
-        public = FLATPAK_PUBLIC_RELEASES
-    else:
-        apis = (NATIVE_RELEASES_LATEST_API, NATIVE_RELEASES_LIST_API)
-        public = NATIVE_PUBLIC_RELEASES
+    """Return latest newer release, or None."""
     payload: Any = None
     last_http: urllib.error.HTTPError | None = None
-    for api in apis:
+    for api in (FLATPAK_RELEASES_LATEST_API, FLATPAK_RELEASES_LIST_API):
         try:
             payload = _http_json(api)
             break
         except urllib.error.HTTPError as exc:
             last_http = exc
-            log.info("update check skipped (HTTP %s, channel=%s, url=%s)", exc.code, channel, api)
+            log.info("update check skipped (HTTP %s, url=%s)", exc.code, api)
             if exc.code in _TRANSIENT_HTTP:
                 continue
             if raise_on_error:
@@ -389,10 +353,10 @@ def check_for_update(*, raise_on_error: bool = False) -> dict[str, Any] | None:
         except UpdateError:
             if raise_on_error:
                 raise
-            log.info("update check skipped (URL refused, channel=%s)", channel)
+            log.info("update check skipped (URL refused)")
             return None
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError, ValueError) as exc:
-            log.info("update check skipped (%s, channel=%s)", exc, channel)
+            log.info("update check skipped (%s)", exc)
             if raise_on_error:
                 raise UpdateError(str(exc)) from exc
             return None
@@ -429,14 +393,12 @@ def check_for_update(*, raise_on_error: bool = False) -> dict[str, Any] | None:
         if parsed is None or parsed <= best_tuple:
             continue
         # Prefer releases that actually ship the expected asset.
-        url = _asset_url(item, version, channel)
+        url = _asset_url(item, version)
         try:
             url = _require_allowed_url(url, kind="download")
         except UpdateError:
             continue
-        if channel == "native" and not url.split("?", 1)[0].endswith(".tar.gz"):
-            continue
-        if channel == "flatpak" and not url.split("?", 1)[0].endswith(".flatpak"):
+        if not url.split("?", 1)[0].endswith(".flatpak"):
             continue
         best_tuple = parsed
         best = {
@@ -445,10 +407,9 @@ def check_for_update(*, raise_on_error: bool = False) -> dict[str, Any] | None:
             "tag": tag or f"{TAG_PREFIX}{version}",
             "name": name,
             "notes": _snippet(str(item.get("body") or "")),
-            "html_url": str(item.get("html_url") or public),
+            "html_url": str(item.get("html_url") or FLATPAK_PUBLIC_RELEASES),
             "download_url": url,
-            "channel": channel,
-            "asset_name": _asset_name(channel, version),
+            "asset_name": FLATPAK_ASSET,
         }
 
     return best
@@ -512,70 +473,14 @@ def install_flatpak_bundle(path: Path) -> None:
     raise UpdateError(err)
 
 
-def _find_extract_root(extract_dir: Path) -> Path:
-    children = [p for p in extract_dir.iterdir() if p.is_dir()]
-    for child in children:
-        if (child / "install.sh").is_file() and (child / "main.py").is_file():
-            return child
-    if (extract_dir / "install.sh").is_file() and (extract_dir / "main.py").is_file():
-        return extract_dir
-    raise UpdateError(t("upd_err_archive_native"))
-
-
-def install_native_tarball(path: Path) -> None:
-    archive = path.expanduser().resolve()
-    if not archive.is_file():
-        raise UpdateError(t("upd_err_archive_missing", path=archive))
-    # Extract outside the live install tree — rsync --delete into
-    # ~/.local/share/hub-systeme would delete a nested source mid-copy.
-    work = Path(tempfile.mkdtemp(prefix="gest-update-"))
-    try:
-        try:
-            with tarfile.open(archive, "r:gz") as tar:
-                # Python 3.12+: refuse suspicious members when available.
-                extract_kw: dict[str, Any] = {}
-                if hasattr(tarfile, "data_filter"):
-                    extract_kw["filter"] = "data"
-                tar.extractall(work, **extract_kw)
-        except (tarfile.TarError, OSError) as exc:
-            raise UpdateError(t("upd_err_extract", detail=exc)) from exc
-        root = _find_extract_root(work)
-        install_sh = root / "install.sh"
-        completed = host.run(
-            ["bash", str(install_sh), "--skip-deps"],
-            check=False,
-            capture_output=True,
-            text=True,
-            timeout=300,
-            cwd=str(root),
-        )
-        if completed.returncode != 0:
-            err = (completed.stderr or completed.stdout or t("err_what_failed", what="install.sh")).strip()
-            raise UpdateError(err)
-    finally:
-        shutil.rmtree(work, ignore_errors=True)
-
-
-def install_bundle(path: Path, channel: Channel | None = None) -> None:
-    ch = channel or update_channel()
-    if ch == "flatpak":
-        install_flatpak_bundle(path)
-    else:
-        install_native_tarball(path)
-
-
 def apply_update(info: dict[str, Any]) -> Path:
     url = _require_allowed_url(str(info.get("download_url") or ""), kind="download")
-    channel: Channel = "flatpak"
-    raw_ch = str(info.get("channel") or update_channel())
-    if raw_ch in ("flatpak", "native"):
-        channel = raw_ch  # type: ignore[assignment]
     version = str(info.get("version") or "").strip()
     if parse_semver(version) is None:
         raise UpdateError(t("upd_err_version"))
-    dest = updates_dir() / _asset_name(channel, version)
+    dest = updates_dir() / FLATPAK_ASSET
     bundle = download_bundle(url, dest=dest)
-    install_bundle(bundle, channel=channel)
+    install_flatpak_bundle(bundle)
     return bundle
 
 
@@ -612,8 +517,6 @@ def write_check_report_script(
     """Terminal script that shows the update-check result (and optional install)."""
     script = updates_dir() / "run-check.sh"
     current = local_version()
-    channel = update_channel()
-    canal = "Flatpak" if channel == "flatpak" else t("upd_sh_native")
     lines = [
         "#!/usr/bin/env bash",
         "set -euo pipefail",
@@ -622,7 +525,7 @@ def write_check_report_script(
         'echo "=========================================="',
         "echo",
         f"echo {_shell_quote(t('upd_sh_version', version=current))}",
-        f"echo {_shell_quote(t('upd_sh_channel', channel=canal))}",
+        f"echo {_shell_quote(t('upd_sh_channel', channel='Flatpak'))}",
         "echo",
     ]
     if error:
@@ -676,24 +579,17 @@ def write_check_report_script(
 def write_update_script(info: dict[str, Any]) -> Path:
     """Write a visible bash updater that downloads, installs, then relaunches."""
     url = _require_allowed_url(str(info.get("download_url") or "").strip(), kind="download")
-    channel: Channel = "flatpak"
-    raw_ch = str(info.get("channel") or update_channel())
-    if raw_ch in ("flatpak", "native"):
-        channel = raw_ch  # type: ignore[assignment]
     version = str(info.get("version") or "?").strip() or "?"
     if parse_semver(version) is None:
         raise UpdateError(t("upd_err_version"))
-    dest = updates_dir() / _asset_name(channel, version)
+    dest = updates_dir() / FLATPAK_ASSET
     shortcut_dest = updates_dir() / SHORTCUT_ASSET
     script = updates_dir() / "run-update.sh"
-    # /tmp — never extract under ~/.local/share/hub-systeme (rsync self-delete).
-    work = Path(tempfile.gettempdir()) / f"gest-update-{version}"
     download = _shell_download_cmd(url, dest)
     shortcut_url = SHORTCUT_DIRECT.format(version=version)
     download_shortcut = _shell_download_cmd(shortcut_url, shortcut_dest)
 
-    if channel == "flatpak":
-        body = f"""#!/usr/bin/env bash
+    body = f"""#!/usr/bin/env bash
 set -euo pipefail
 echo "=========================================="
 echo {_shell_quote(' Hub Système — ' + t('upd_sh_flatpak_title', version=version))}
@@ -711,44 +607,6 @@ bash {_shell_quote(str(shortcut_dest))}
 echo
 echo {_shell_quote(t('upd_sh_relaunch'))}
 nohup flatpak run {APP_ID} >/dev/null 2>&1 &
-sleep 1
-echo
-echo {_shell_quote(f'OK — Hub Système {version} ' + t('upd_sh_done'))}
-echo {_shell_quote(t('upd_sh_close_ok'))}
-"""
-    else:
-        body = f"""#!/usr/bin/env bash
-set -euo pipefail
-echo "=========================================="
-echo {_shell_quote(' Hub Système — ' + t('upd_sh_native_title', version=version))}
-echo "=========================================="
-echo
-echo {_shell_quote(t('upd_sh_download'))}
-{download}
-echo
-echo {_shell_quote(t('upd_sh_extract'))}
-rm -rf {_shell_quote(str(work))}
-mkdir -p {_shell_quote(str(work))}
-tar -xzf {_shell_quote(str(dest))} -C {_shell_quote(str(work))}
-ROOT="$(find {_shell_quote(str(work))} -maxdepth 2 -type f -name install.sh | head -n1 | xargs -r dirname)"
-if [[ -z "${{ROOT}}" || ! -f "${{ROOT}}/install.sh" ]]; then
-  echo {_shell_quote(t('upd_sh_no_install_sh'))} >&2
-  exit 1
-fi
-echo {_shell_quote(t('upd_sh_install_native'))}
-bash "${{ROOT}}/install.sh" --skip-deps
-rm -rf {_shell_quote(str(work))}
-echo
-echo {_shell_quote(t('upd_sh_relaunch'))}
-if command -v hub-systeme >/dev/null 2>&1; then
-  nohup hub-systeme >/dev/null 2>&1 &
-elif [[ -x "$HOME/.local/bin/hub-systeme" ]]; then
-  nohup "$HOME/.local/bin/hub-systeme" >/dev/null 2>&1 &
-elif [[ -f "$HOME/.local/share/hub-systeme/LANCER.sh" ]]; then
-  nohup bash "$HOME/.local/share/hub-systeme/LANCER.sh" >/dev/null 2>&1 &
-else
-  echo {_shell_quote(t('upd_sh_no_launcher') + ' hub-systeme.')}
-fi
 sleep 1
 echo
 echo {_shell_quote(f'OK — Hub Système {version} ' + t('upd_sh_done'))}
